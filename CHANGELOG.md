@@ -29,7 +29,7 @@ Initial public **Read-Only Storage Analysis Preview** (`default = []` Cargo feat
   - `open_scanned_item_location` and `rescan_current_root` gated by opaque `taskId` / `nodeId` handles and `no-follow` `FileIdentity` revalidation.
 - **Reproducible Distribution & Open-Source Governance**:
   - Clean-tree commit-bound build script (`scripts/build-portable.ps1`) producing the verified portable ZIP (`SlothSpace-0.1.0-portable-x64.zip`), current-user NSIS installer (`SlothSpace_0.1.0_x64-setup.exe`), `BUILD_MANIFEST.txt` (exact Git commit SHA & toolchain provenance), and `SHA256SUMS.txt`.
-  - Complete lockfile-resolved third-party license inventory (`docs/release/THIRD_PARTY_NOTICES.txt`), multilingual `README` suite (`EN`, `zh-CN`, `zh-TW`, `ja`, `ko`) with native workflow demo, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md`, `CODE_OF_CONDUCT.md`, `.github/CODEOWNERS`, and automated `pnpm repo:check` hygiene gate.
+  - Complete lockfile-resolved third-party license inventory (`docs/release/THIRD_PARTY_NOTICES.txt`), bilingual `README` (`EN`, `zh-CN`) with native workflow demo, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md`, `CODE_OF_CONDUCT.md`, `.github/CODEOWNERS`, and automated `pnpm repo:check` hygiene gate.
 
 ### Disabled by Default in `0.1.0 Preview`
 

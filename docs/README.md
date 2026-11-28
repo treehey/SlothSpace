@@ -3,7 +3,7 @@
 Welcome to the engineering, design, safety, and governance documentation for **SlothSpace**.
 
 > **Multilingual Project Overviews · 多语言项目主页**
-> [English (`README.md`)](../README.md) · [简体中文 (`README.zh-CN.md`)](../README.zh-CN.md) · [繁體中文](./i18n/README.zh-TW.md) · [日本語](./i18n/README.ja.md) · [한국어](./i18n/README.ko.md)
+> [English (`README.md`)](../README.md) · [简体中文 (`README.zh-CN.md`)](../README.zh-CN.md)
 
 ---
 
