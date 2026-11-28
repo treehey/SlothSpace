@@ -20,8 +20,6 @@ edition = "2021"
 rust-version = "1.88"
 license = "MIT"
 repository = "https://github.com/TreeHey/SlothSpace"
-homepage = "https://github.com/TreeHey/SlothSpace"
-authors = ["SlothSpace contributors"]
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

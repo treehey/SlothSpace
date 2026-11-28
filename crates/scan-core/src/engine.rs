@@ -134,24 +134,30 @@ struct Watermark {
 }
 
 impl Watermark {
+    fn update_current(&self, op: impl Fn(usize) -> usize) -> usize {
+        let mut current = self.current.load(Ordering::Acquire);
+        loop {
+            let next = op(current);
+            match self.current.compare_exchange_weak(
+                current,
+                next,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(previous) => return previous,
+                Err(observed) => current = observed,
+            }
+        }
+    }
+
     fn add(&self, amount: usize) {
-        let previous = self
-            .current
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
-                Some(value.saturating_add(amount))
-            })
-            .expect("watermark update closure always returns a value");
+        let previous = self.update_current(|value| value.saturating_add(amount));
         self.peak
             .fetch_max(previous.saturating_add(amount), Ordering::AcqRel);
     }
 
     fn remove(&self, amount: usize) {
-        let previous = self
-            .current
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
-                Some(value.saturating_sub(amount))
-            })
-            .expect("watermark update closure always returns a value");
+        let previous = self.update_current(|value| value.saturating_sub(amount));
         debug_assert!(previous >= amount);
     }
 
