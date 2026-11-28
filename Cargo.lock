@@ -2448,7 +2448,7 @@ dependencies = [
  "schemars 0.8.22",
  "serde",
  "serde_json",
- "toml 0.8.2",
+ "toml 1.1.2+spec-1.1.0",
 ]
 
 [[package]]
