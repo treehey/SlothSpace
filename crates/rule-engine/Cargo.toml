@@ -1,0 +1,30 @@
+[package]
+name = "rule-engine"
+description = "Reviewable cleanup-rule domain and validation for SlothSpace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+schemars = { version = "0.8", optional = true }
+
+[features]
+application-schema = ["dep:schemars"]
+
+[dev-dependencies]
+schemars = "0.8"
+serde_json = "1"
+
+[[example]]
+name = "export_application_schema"
+required-features = ["application-schema"]
+
+[lints]
+workspace = true

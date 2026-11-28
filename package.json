@@ -1,0 +1,52 @@
+{
+  "name": "slothspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "See where your storage went, and reclaim it safely.",
+  "license": "MIT",
+  "homepage": "https://github.com/TreeHey/SlothSpace",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TreeHey/SlothSpace.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TreeHey/SlothSpace/issues"
+  },
+  "keywords": [
+    "windows",
+    "storage",
+    "treemap",
+    "disk-usage",
+    "tauri",
+    "rust",
+    "local-first"
+  ],
+  "packageManager": "pnpm@10.13.1",
+  "engines": {
+    "node": ">=20.19.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @slothspace/desktop dev",
+    "dev:tauri": "pnpm --filter @slothspace/desktop dev:tauri",
+    "build": "pnpm -r --if-present build",
+    "lint": "pnpm -r --if-present lint && eslint .",
+    "typecheck": "pnpm --filter @slothspace/desktop exec tsc -b --pretty false && pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "repo:check": "node ./scripts/check-repo-hygiene.mjs",
+    "cargo:fmt": "cargo fmt --all --check",
+    "cargo:clippy": "cargo clippy --workspace --all-targets --all-features -- -D warnings",
+    "cargo:test": "cargo test --workspace --all-targets"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.31.0",
+    "eslint": "^9.31.0",
+    "globals": "^16.3.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.37.0",
+    "vitest": "^3.2.4"
+  }
+}

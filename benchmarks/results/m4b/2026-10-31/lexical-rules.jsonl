@@ -1,0 +1,15 @@
+{"rules":8,"sample":1,"compile_us":5014,"match_us":110}
+{"rules":8,"sample":2,"compile_us":4497,"match_us":108}
+{"rules":8,"sample":3,"compile_us":4436,"match_us":108}
+{"rules":8,"sample":4,"compile_us":4445,"match_us":109}
+{"rules":8,"sample":5,"compile_us":4435,"match_us":108}
+{"rules":100,"sample":1,"compile_us":54890,"match_us":1356}
+{"rules":100,"sample":2,"compile_us":54778,"match_us":1439}
+{"rules":100,"sample":3,"compile_us":54933,"match_us":1362}
+{"rules":100,"sample":4,"compile_us":54994,"match_us":1359}
+{"rules":100,"sample":5,"compile_us":55088,"match_us":1361}
+{"rules":1000,"sample":1,"compile_us":550383,"match_us":13707}
+{"rules":1000,"sample":2,"compile_us":548155,"match_us":13601}
+{"rules":1000,"sample":3,"compile_us":545881,"match_us":13608}
+{"rules":1000,"sample":4,"compile_us":546192,"match_us":13645}
+{"rules":1000,"sample":5,"compile_us":544909,"match_us":13610}

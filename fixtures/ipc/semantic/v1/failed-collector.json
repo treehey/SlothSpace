@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "featureStatus": "experimental",
+  "accessMode": "inform_only",
+  "scanId": "scan-failed-collector",
+  "generatedAt": "2026-07-29T03:34:31Z",
+  "rulesetVersion": null,
+  "collectorSchemaVersion": null,
+  "privacyMode": "redacted",
+  "state": "failed",
+  "payload": {
+    "code": "collector_rejected",
+    "message": "Semantic analysis could not validate the completed scan structure.",
+    "retryable": true,
+    "diagnosticId": null,
+    "scanIssueCount": "5"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "featureStatus": "experimental",
+  "accessMode": "inform_only",
+  "scanId": "scan-ready-conflicting",
+  "generatedAt": "2026-07-29T03:34:31Z",
+  "rulesetVersion": "dev-workflows-v1",
+  "collectorSchemaVersion": "scan-tree-context-v1",
+  "privacyMode": "redacted",
+  "state": "ready",
+  "payload": {
+    "summary": {
+      "subjectCount": "1",
+      "semanticItemCount": "1",
+      "unknownItemCount": "1",
+      "conflictingItemCount": "1",
+      "incompleteItemCount": "0",
+      "scanIssueCount": "2",
+      "analyzedNodeCount": "1",
+      "analysisDurationMs": "10"
+    },
+    "subjectGroups": [
+      {
+        "id": "toolchain.pnpm",
+        "displayName": "pnpm",
+        "kind": "toolchain",
+        "itemIds": ["item_4e6757f0c858559c"],
+        "itemCount": "1",
+        "size": {
+          "associatedLogicalBytes": "9",
+          "sharedLogicalBytes": "0"
+        },
+        "evidenceStatus": {
+          "relation": "conflicting",
+          "dataType": "conflicting",
+          "consequence": "conflicting"
+        },
+        "hasUserData": false,
+        "hasUnknownItems": true
+      }
+    ],
+    "semanticItems": [
+      {
+        "id": "item_4e6757f0c858559c",
+        "subjectReferences": [
+          {
+            "subjectId": "toolchain.pnpm",
+            "relations": ["associated_with"],
+            "dataType": "dependency",
+            "consequences": ["unknown"]
+          }
+        ],
+        "logicalBytes": "9",
+        "evidenceStatus": {
+          "relation": "conflicting",
+          "dataType": "conflicting",
+          "consequence": "conflicting"
+        },
+        "unknownReasons": ["conflicting_evidence"],
+        "shared": false,
+        "containsUserData": false,
+        "sourceScopes": ["rule_evidence"],
+        "displayPath": {
+          "displayPath": "C:\\Users\\<user>\\<private>\\target",
+          "redactionLevel": "user_segment_redacted",
+          "rootKind": "windows_user_home",
+          "stableScopeId": "scope_f0520581cec0e667"
+        },
+        "evidence": {
+          "status": "conflicting",
+          "reasons": ["conflicting_evidence"],
+          "sourceKinds": ["rule_evidence"],
+          "explanation": "Evidence is incomplete or insufficient; this item remains informational only.",
+          "conflicting": true,
+          "incomplete": false
+        },
+        "explanation": "Evidence is incomplete or insufficient; this item remains informational only.",
+        "actionBoundary": "inform_only"
+      }
+    ],
+    "unknownSummary": {
+      "unknownItemCount": "1",
+      "reasonCounts": [
+        {
+          "reason": "conflicting_evidence",
+          "count": "1"
+        }
+      ]
+    },
+    "scanIssueCount": "2"
+  }
+}

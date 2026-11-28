@@ -1,0 +1,54 @@
+[package]
+name = "slothspace-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Tauri host for the SlothSpace Windows desktop application"
+publish = false
+
+[lib]
+name = "slothspace_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+default = []
+# Explicit development opt-in. The basic distribution has a read-only command surface.
+cleanup-basket = []
+# Development-only, redacted semantic DTO inspection. This is deliberately opt-in so release
+# artifacts do not register an experimental diagnostic IPC command.
+experimental-semantic-debug = ["dep:time"]
+# Product-validation-only, redacted explanation queries for the existing App Map. This is not a
+# stable API and is excluded from default and release builds unless explicitly opted in.
+experimental-storage-explanation = []
+# M4B: read-only, scan-bound application catalog IPC.
+# Excluded from default and release builds unless explicitly opted in.
+experimental-app-map = []
+# Architecture-frozen feature name; the earlier name remains a compatibility alias.
+experimental-windows-app-ownership = ["experimental-app-map"]
+
+[[bin]]
+name = "SlothSpace"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+cleanup-engine = { path = "../../../crates/cleanup-engine" }
+fs-model = { path = "../../../crates/fs-model" }
+ownership-engine = { path = "../../../crates/ownership-engine" }
+scan-core = { path = "../../../crates/scan-core" }
+rule-engine = { path = "../../../crates/rule-engine" }
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+time = { version = "0.3", features = ["formatting"], optional = true }
+windows-integration = { path = "../../../crates/windows-integration" }
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

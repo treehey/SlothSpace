@@ -1,0 +1,69 @@
+[package]
+name = "windows-integration"
+description = "Windows adapter contracts for SlothSpace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+fs-model = { path = "../fs-model" }
+scan-core = { path = "../scan-core" }
+cleanup-engine = { path = "../cleanup-engine" }
+ownership-engine = { path = "../ownership-engine" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+  "Wdk_Foundation",
+  "Wdk_Storage_FileSystem",
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Security",
+  "Win32_Security_Cryptography",
+  "Win32_Security_WinTrust",
+  "Win32_Storage_FileSystem",
+  "Win32_Storage_Packaging_Appx",
+  "Win32_System_Com",
+  "Win32_System_IO",
+  "Win32_System_LibraryLoader",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Registry",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_System_WindowsProgramming",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+] }
+windows = { version = "0.61.3", features = [
+  "ApplicationModel",
+  "ApplicationModel_Core",
+  "Management_Deployment",
+  "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_System_WinRT",
+  "Win32_UI_Shell",
+] }
+
+[dev-dependencies]
+rule-engine = { path = "../rule-engine" }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_System_Ioctl", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.61.3", features = [
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Variant",
+  "Win32_UI_Shell_PropertiesSystem",
+] }
+
+# The rest of the workspace forbids unsafe code. Win32 FFI is isolated behind safe
+# wrappers in this crate; lib.rs denies unsafe code everywhere except that reviewed module.
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+all = "warn"

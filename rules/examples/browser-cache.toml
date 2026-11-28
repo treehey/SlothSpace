@@ -1,0 +1,21 @@
+schema_version = 1
+id = "example.browser-cache"
+display_name = "Example browser cache"
+description = "Synthetic cache metadata for M0 previews; it does not authorize filesystem changes."
+category = "regenerable-cache"
+source = "built-in"
+
+[match]
+include_paths = ["%LOCALAPPDATA%/ExampleBrowser/User Data/*/Cache/**"]
+exclude_paths = ["**/Bookmarks", "**/History", "**/Login Data"]
+required_markers = ["Cache_Data"]
+
+[risk]
+level = "low"
+explanation = "Cached responses can usually be regenerated, but the owning application should be closed first."
+
+[behavior]
+action = "preview-only"
+requires_confirmation = true
+recoverability = "not-applicable"
+protect_if_contains = ["Bookmarks", "History", "Login Data", "Sessions"]

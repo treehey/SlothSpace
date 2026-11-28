@@ -1,0 +1,39 @@
+[workspace]
+members = [
+  "apps/desktop/src-tauri",
+  "crates/cleanup-engine",
+  "crates/fs-model",
+  "crates/ownership-engine",
+  "crates/rule-engine",
+  "crates/scan-core",
+  "crates/semantic-validation",
+  "crates/snapshot-store",
+  "crates/windows-integration",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+# Tauri 2.11's current Windows dependency graph declares Rust 1.88 as its MSRV.
+# Keep the repository contract honest instead of compiling a 1.80 manifest only on newer Rust.
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/TreeHey/SlothSpace"
+homepage = "https://github.com/TreeHey/SlothSpace"
+authors = ["SlothSpace contributors"]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[workspace.dependencies]
+crossbeam-channel = "0.5"

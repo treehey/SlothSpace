@@ -1,0 +1,41 @@
+# 待审历史材料：不属于正式 ruleset，原文中的审核与原生测试声明尚未核验。
+# VS Code 扩展缓存归属规则
+#
+# 审核依据：
+# - VS Code 官方文档：Extensions 目录结构
+# - CachedExtensionVSIXs 存放下载的 .vsix 安装包，安装后可安全清理
+# - CachedData 存放 V8 编译缓存，可自动重建
+# - 不含用户安装的扩展本体（位于 .vscode/extensions，不纳入此规则）
+# - 不含用户工作区设置、代码片段或主题自定义内容
+
+id = "vscode-extensions-cache"
+name = "VS Code 扩展下载缓存"
+application_name = "Visual Studio Code"
+evidence_class = "RegistryInstalledPath"
+user_data_handling = "NoUserData"
+
+include_paths = [
+    "%APPDATA%/Code/CachedExtensionVSIXs",
+    "%APPDATA%/Code/CachedData",
+]
+
+# 排除用户手动保存到缓存目录的内容（防御性保护）
+exclude_paths = [
+    "%APPDATA%/Code/CachedExtensionVSIXs/pinned",
+]
+
+explanation_zh_cn = "VS Code 的扩展安装包缓存和 V8 编译缓存。扩展安装后 .vsix 文件可安全清理，VS Code 会在需要时重新下载。"
+explanation_en_us = "VS Code extension VSIX download cache and V8 compiled code cache. After extensions are installed, the .vsix files can be safely removed; VS Code re-downloads them if needed."
+
+[review]
+reviewer = "slothspace-team"
+reviewed_date = "2026-10-01"
+notes = """
+审核要点：
+1. CachedExtensionVSIXs：已安装的扩展的 .vsix 源文件。卸载扩展时 Code 不主动清理，长期积累。
+2. CachedData：V8 字节码缓存，Code 自动管理，可安全清理。
+3. 显式排除假想的 pinned 子目录（防御性保护，即使目前不存在）。
+4. 扩展本体（%USERPROFILE%/.vscode/extensions）不在此规则中，因为移除后扩展失效。
+5. 实机测试：Windows 11 22H2 x64，VS Code 1.91。
+"""
+native_tested = true

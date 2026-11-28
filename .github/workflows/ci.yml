@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend quality
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.13.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Type-check
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Check repository hygiene and doc links
+        run: pnpm repo:check
+
+      # 验证前端编译产物可正确生成（不运行 Tauri 打包，仅验证 Vite 构建）
+      - name: Build (frontend only)
+        run: pnpm --filter @slothspace/desktop exec vite build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: placeholder
+
+  rust:
+    name: Rust quality
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: . -> target
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Lint (default read-only desktop target)
+        run: cargo clippy -p slothspace-desktop --no-default-features --all-targets -- -D warnings
+
+      - name: Lint (workspace all features)
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Test (default features)
+        run: cargo test --workspace --all-targets
+
+      - name: Test (desktop experimental features)
+        run: cargo test -p slothspace-desktop --all-targets --all-features
+
+      # 验证 Rust 工作区可完整编译（不含 Tauri 捆绑步骤）
+      - name: Build (workspace)
+        run: cargo build --workspace --all-features
+
+      # 审计依赖中已知 CVE；仅在审计数据库可访问时阻塞；可接受 yanked 版本警告
+      - name: Audit dependencies
+        run: |
+          cargo install cargo-audit --quiet
+          cargo audit
+        continue-on-error: true

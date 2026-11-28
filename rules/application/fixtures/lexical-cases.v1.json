@@ -1,0 +1,50 @@
+[
+  {
+    "id": "positive",
+    "kind": "Positive",
+    "candidate": "%LOCALAPPDATA%/FixtureVendor/FixtureApp/Cache/item",
+    "expected": "Potential"
+  },
+  {
+    "id": "negative-sibling",
+    "kind": "DeceptiveNegative",
+    "candidate": "%LOCALAPPDATA%/FixtureVendor/FixtureApp/Cache-old/item",
+    "expected": "Outside"
+  },
+  {
+    "id": "negative-excluded",
+    "kind": "DeceptiveNegative",
+    "candidate": "%LOCALAPPDATA%/FixtureVendor/FixtureApp/Cache/Preserve/item",
+    "expected": "Excluded"
+  },
+  {
+    "id": "boundary-parent",
+    "kind": "Boundary",
+    "candidate": "%LOCALAPPDATA%/FixtureVendor/FixtureApp",
+    "expected": "Outside"
+  },
+  {
+    "id": "boundary-prefix",
+    "kind": "Boundary",
+    "candidate": "%LOCALAPPDATA%/FixtureVendor/FixtureApp/Cache/Preserve-old",
+    "expected": "Potential"
+  },
+  {
+    "id": "unicode-child",
+    "kind": "Unicode",
+    "candidate": "%LOCALAPPDATA%/FixtureVendor/FixtureApp/Cache/文件",
+    "expected": "Indeterminate"
+  },
+  {
+    "id": "unicode-excluded",
+    "kind": "Unicode",
+    "candidate": "%LOCALAPPDATA%/FixtureVendor/FixtureApp/Cache/Preserve/文件",
+    "expected": "Excluded"
+  },
+  {
+    "id": "unicode-uncertain",
+    "kind": "Unicode",
+    "candidate": "%LOCALAPPDATA%/FixtureVendor/FixtureApp/Cache/Préserve",
+    "expected": "Indeterminate"
+  }
+]

@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "featureStatus": "experimental",
+  "accessMode": "inform_only",
+  "scanId": "scan-ready-multi-subject",
+  "generatedAt": "2026-07-29T03:34:31Z",
+  "rulesetVersion": "dev-workflows-v1",
+  "collectorSchemaVersion": "scan-tree-context-v1",
+  "privacyMode": "redacted",
+  "state": "ready",
+  "payload": {
+    "summary": {
+      "subjectCount": "2",
+      "semanticItemCount": "1",
+      "unknownItemCount": "1",
+      "conflictingItemCount": "0",
+      "incompleteItemCount": "0",
+      "scanIssueCount": "2",
+      "analyzedNodeCount": "1",
+      "analysisDurationMs": "10"
+    },
+    "subjectGroups": [
+      {
+        "id": "toolchain.cargo",
+        "displayName": "Cargo",
+        "kind": "toolchain",
+        "itemIds": ["item_fe81a3e9cfa4d6ab"],
+        "itemCount": "1",
+        "size": {
+          "associatedLogicalBytes": "2048",
+          "sharedLogicalBytes": "0"
+        },
+        "evidenceStatus": {
+          "relation": "weak",
+          "dataType": "weak",
+          "consequence": "weak"
+        },
+        "hasUserData": false,
+        "hasUnknownItems": true
+      },
+      {
+        "id": "toolchain.pnpm",
+        "displayName": "pnpm",
+        "kind": "toolchain",
+        "itemIds": ["item_fe81a3e9cfa4d6ab"],
+        "itemCount": "1",
+        "size": {
+          "associatedLogicalBytes": "2048",
+          "sharedLogicalBytes": "0"
+        },
+        "evidenceStatus": {
+          "relation": "weak",
+          "dataType": "weak",
+          "consequence": "weak"
+        },
+        "hasUserData": false,
+        "hasUnknownItems": true
+      }
+    ],
+    "semanticItems": [
+      {
+        "id": "item_fe81a3e9cfa4d6ab",
+        "subjectReferences": [
+          {
+            "subjectId": "toolchain.cargo",
+            "relations": ["associated_with"],
+            "dataType": "dependency",
+            "consequences": []
+          },
+          {
+            "subjectId": "toolchain.pnpm",
+            "relations": ["associated_with"],
+            "dataType": "dependency",
+            "consequences": []
+          }
+        ],
+        "logicalBytes": "2048",
+        "evidenceStatus": {
+          "relation": "weak",
+          "dataType": "weak",
+          "consequence": "weak"
+        },
+        "unknownReasons": ["shared_path"],
+        "shared": false,
+        "containsUserData": false,
+        "sourceScopes": ["fixture_provided_context"],
+        "displayPath": {
+          "displayPath": "D:\\<scope>\\node_modules",
+          "redactionLevel": "scope_redacted",
+          "rootKind": "windows_drive",
+          "stableScopeId": "scope_adfaa9d875ee34b9"
+        },
+        "evidence": {
+          "status": "weak",
+          "reasons": ["shared_path"],
+          "sourceKinds": ["fixture_provided_context"],
+          "explanation": "Evidence is incomplete or insufficient; this item remains informational only.",
+          "conflicting": false,
+          "incomplete": false
+        },
+        "explanation": "Evidence is incomplete or insufficient; this item remains informational only.",
+        "actionBoundary": "inform_only"
+      }
+    ],
+    "unknownSummary": {
+      "unknownItemCount": "1",
+      "reasonCounts": [
+        {
+          "reason": "shared_path",
+          "count": "1"
+        }
+      ]
+    },
+    "scanIssueCount": "2"
+  }
+}

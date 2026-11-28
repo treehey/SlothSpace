@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-07-14",
+  "sourceRevision": "8abe06a + uncommitted M2 worktree",
+  "environment": {
+    "os": "Microsoft Windows NT 10.0.26200.0",
+    "processorIdentifier": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "logicalProcessors": 32,
+    "node": "v22.18.0",
+    "pnpm": "10.13.1",
+    "runner": "Vitest 3.2.7 with jsdom",
+    "browserWorker": "not measured; jsdom fallback executes the same pure engine on the test runner",
+    "gpuAndWebView2": "not measured",
+    "memory": "not measured; WMI system query was denied by the execution environment"
+  },
+  "fixture": {
+    "generator": "apps/desktop/src/lib/explorer.benchmark.ts",
+    "nodes": 10001,
+    "layoutNodes": 10000,
+    "boundsLogicalPixels": "1600x900",
+    "logicalAndAllocatedSize": "deterministic 1..8192 byte cycle",
+    "paths": "synthetic D:\\benchmark paths; no user filesystem inventory",
+    "warmups": 1,
+    "layoutSamples": 5,
+    "searchAndCullingSamples": 20,
+    "cacheCondition": "in-process data already allocated; no disk I/O or browser cache"
+  },
+  "measurementsMs": {
+    "layout": {
+      "p50": 23.544,
+      "p95": 27.974,
+      "samples": [27.974, 27.869, 23.544, 22.94, 22.208]
+    },
+    "localSearch": {
+      "p50": 1.711,
+      "p95": 2.669,
+      "samples": [
+        3.814, 2.669, 2.103, 1.796, 1.831, 2.621, 1.784, 1.716, 1.711, 1.69, 2.04, 1.659, 1.64,
+        1.631, 1.634, 1.883, 1.62, 1.635, 1.622, 1.627
+      ]
+    },
+    "culling": {
+      "p50": 0.088,
+      "p95": 0.632,
+      "samples": [
+        0.632, 0.349, 0.481, 0.7, 0.347, 0.162, 0.094, 0.092, 0.088, 0.093, 0.088, 0.083, 0.083,
+        0.084, 0.082, 0.081, 0.082, 0.088, 0.082, 0.081
+      ]
+    }
+  },
+  "limitations": [
+    "This is a pure-engine coverage measurement, not a WebView2 frame-time, input-latency, worker-transfer, GPU, or peak-memory result.",
+    "No performance marketing claim or fixed scale/FPS threshold may be derived from this record.",
+    "A native M2 design pass must add the applicable window/theme/DPI visual evidence separately."
+  ]
+}

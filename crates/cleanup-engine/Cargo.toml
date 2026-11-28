@@ -1,0 +1,19 @@
+[package]
+name = "cleanup-engine"
+description = "Safe cleanup planning and preview domain for SlothSpace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+fs-model = { path = "../fs-model" }
+ownership-engine = { path = "../ownership-engine" }
+rule-engine = { path = "../rule-engine" }
+
+[lints]
+workspace = true

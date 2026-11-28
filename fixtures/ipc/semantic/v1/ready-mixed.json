@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "featureStatus": "experimental",
+  "accessMode": "inform_only",
+  "scanId": "scan-ready-mixed",
+  "generatedAt": "2026-07-29T03:34:31Z",
+  "rulesetVersion": "dev-workflows-v1",
+  "collectorSchemaVersion": "scan-tree-context-v1",
+  "privacyMode": "redacted",
+  "state": "ready",
+  "payload": {
+    "summary": {
+      "subjectCount": "2",
+      "semanticItemCount": "2",
+      "unknownItemCount": "0",
+      "conflictingItemCount": "0",
+      "incompleteItemCount": "0",
+      "scanIssueCount": "2",
+      "analyzedNodeCount": "2",
+      "analysisDurationMs": "10"
+    },
+    "subjectGroups": [
+      {
+        "id": "toolchain.cargo",
+        "displayName": "Cargo",
+        "kind": "toolchain",
+        "itemIds": ["item_8eaf225b953dd2d9"],
+        "itemCount": "1",
+        "size": {
+          "associatedLogicalBytes": "524288",
+          "sharedLogicalBytes": "0"
+        },
+        "evidenceStatus": {
+          "relation": "moderate",
+          "dataType": "moderate",
+          "consequence": "moderate"
+        },
+        "hasUserData": false,
+        "hasUnknownItems": false
+      },
+      {
+        "id": "toolchain.pnpm",
+        "displayName": "pnpm",
+        "kind": "toolchain",
+        "itemIds": ["item_8eaf1f5b953dcdc0"],
+        "itemCount": "1",
+        "size": {
+          "associatedLogicalBytes": "262144",
+          "sharedLogicalBytes": "0"
+        },
+        "evidenceStatus": {
+          "relation": "moderate",
+          "dataType": "moderate",
+          "consequence": "moderate"
+        },
+        "hasUserData": false,
+        "hasUnknownItems": false
+      }
+    ],
+    "semanticItems": [
+      {
+        "id": "item_8eaf1f5b953dcdc0",
+        "subjectReferences": [
+          {
+            "subjectId": "toolchain.pnpm",
+            "relations": ["associated_with"],
+            "dataType": "dependency",
+            "consequences": ["requires_redownload"]
+          }
+        ],
+        "logicalBytes": "262144",
+        "evidenceStatus": {
+          "relation": "moderate",
+          "dataType": "moderate",
+          "consequence": "moderate"
+        },
+        "unknownReasons": [],
+        "shared": false,
+        "containsUserData": false,
+        "sourceScopes": ["project_marker"],
+        "displayPath": {
+          "displayPath": "C:\\Users\\<user>\\<private>\\node_modules",
+          "redactionLevel": "user_segment_redacted",
+          "rootKind": "windows_user_home",
+          "stableScopeId": "scope_4cfed723385362c2"
+        },
+        "evidence": {
+          "status": "moderate",
+          "reasons": [],
+          "sourceKinds": ["project_marker"],
+          "explanation": "Read-only semantic interpretation derived from scanned structure.",
+          "conflicting": false,
+          "incomplete": false
+        },
+        "explanation": "Read-only semantic interpretation derived from scanned structure.",
+        "actionBoundary": "inform_only"
+      },
+      {
+        "id": "item_8eaf225b953dd2d9",
+        "subjectReferences": [
+          {
+            "subjectId": "toolchain.cargo",
+            "relations": ["generated_by"],
+            "dataType": "temporary",
+            "consequences": ["requires_rebuild"]
+          }
+        ],
+        "logicalBytes": "524288",
+        "evidenceStatus": {
+          "relation": "moderate",
+          "dataType": "moderate",
+          "consequence": "moderate"
+        },
+        "unknownReasons": [],
+        "shared": false,
+        "containsUserData": false,
+        "sourceScopes": ["project_marker"],
+        "displayPath": {
+          "displayPath": "D:\\<scope>\\target",
+          "redactionLevel": "scope_redacted",
+          "rootKind": "windows_drive",
+          "stableScopeId": "scope_4cfed723385362c2"
+        },
+        "evidence": {
+          "status": "moderate",
+          "reasons": [],
+          "sourceKinds": ["project_marker"],
+          "explanation": "Read-only semantic interpretation derived from scanned structure.",
+          "conflicting": false,
+          "incomplete": false
+        },
+        "explanation": "Read-only semantic interpretation derived from scanned structure.",
+        "actionBoundary": "inform_only"
+      }
+    ],
+    "unknownSummary": {
+      "unknownItemCount": "0",
+      "reasonCounts": []
+    },
+    "scanIssueCount": "2"
+  }
+}

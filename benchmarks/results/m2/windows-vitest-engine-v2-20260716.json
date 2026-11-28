@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 2,
+  "recordedAt": "2026-07-16",
+  "sourceRevision": "8abe06a + uncommitted M2 worktree",
+  "environment": {
+    "os": "Microsoft Windows 11 Home China 10.0.26200 build 26200",
+    "cpu": "AMD Ryzen 9 7940HX with Radeon Graphics",
+    "physicalCores": 16,
+    "logicalProcessors": 32,
+    "physicalMemoryBytes": 16340414464,
+    "gpu": [
+      "NVIDIA GeForce RTX 4070 Laptop GPU",
+      "AMD Radeon(TM) 610M",
+      "GameViewer Virtual Display Adapter",
+      "MuMu Virtual Display Adapter"
+    ],
+    "node": "v22.18.0",
+    "pnpm": "10.13.1",
+    "runner": "Vitest 3.2.7 with jsdom",
+    "browserWorker": "not measured; jsdom executes the same pure engine in the test runner"
+  },
+  "degradationPolicy": {
+    "minimumVisibleAreaLogicalPixelsSquared": 420,
+    "richGradientsAndGeometryMotionMaximumVisibleNodes": 240,
+    "accessibleListPageSize": 100,
+    "preservation": "Search and the paged equivalent list retain every indexed node when the map aggregates or simplifies rendering."
+  },
+  "scenarios": [
+    {
+      "label": "10k-unaggregated-stress",
+      "fixture": {
+        "nodes": 10001,
+        "layoutInputNodes": 10000,
+        "visibleLayoutNodes": 10000,
+        "minArea": 0,
+        "boundsLogicalPixels": "1600x900",
+        "warmups": 1
+      },
+      "setupMs": { "fixture": 2.546, "index": 1.294 },
+      "layoutMs": {
+        "p50": 30.103,
+        "p95": 36.741,
+        "samples": [35.345, 36.741, 28.474, 28.295, 30.103]
+      },
+      "searchMs": {
+        "p50": 2.852,
+        "p95": 4.859,
+        "samples": [
+          6.753, 4.859, 2.994, 2.842, 2.883, 3.611, 2.899, 2.936, 2.862, 2.852, 3.197, 2.717, 2.712,
+          2.749, 2.711, 3.068, 2.662, 2.788, 2.73, 2.725
+        ]
+      },
+      "cullingMs": {
+        "p50": 0.132,
+        "p95": 0.811,
+        "samples": [
+          0.971, 0.718, 0.811, 0.137, 0.147, 0.135, 0.131, 0.129, 0.131, 0.157, 0.135, 0.132, 0.126,
+          0.127, 0.125, 0.125, 0.127, 0.15, 0.132, 0.126
+        ]
+      },
+      "sampledMemory": {
+        "highWaterRssBytes": 137302016,
+        "highWaterHeapUsedBytes": 73460408,
+        "samples": 11
+      }
+    },
+    {
+      "label": "100k-product-policy",
+      "fixture": {
+        "nodes": 100001,
+        "layoutInputNodes": 100000,
+        "visibleLayoutNodes": 1,
+        "minArea": 420,
+        "boundsLogicalPixels": "1600x900",
+        "warmups": 1
+      },
+      "setupMs": { "fixture": 39.484, "index": 6.054 },
+      "layoutMs": {
+        "p50": 64.812,
+        "p95": 77.305,
+        "samples": [71.065, 77.305, 64.812, 63.099, 64.781]
+      },
+      "searchMs": {
+        "p50": 22.425,
+        "p95": 30.787,
+        "samples": [
+          40.692, 30.787, 22.487, 26.219, 20.31, 21.067, 20.751, 20.449, 19.805, 24.859, 25.568,
+          20.257, 24.343, 20.834, 21.42, 22.425, 23.06, 24.702, 22.389, 26.522
+        ]
+      },
+      "cullingMs": {
+        "p50": 0.001,
+        "p95": 0.001,
+        "samples": [
+          0.007, 0.001, 0.001, 0.001, 0.001, 0.001, 0, 0.001, 0.001, 0.001, 0.001, 0.001, 0, 0.001,
+          0.001, 0.001, 0, 0.001, 0, 0.001
+        ]
+      },
+      "sampledMemory": {
+        "highWaterRssBytes": 190902272,
+        "highWaterHeapUsedBytes": 104125216,
+        "samples": 11
+      }
+    }
+  ],
+  "limitations": [
+    "Synthetic data is process-owned and performs no disk I/O.",
+    "Sampled memory is a test-process high-water observation, not an operating-system peak-memory guarantee.",
+    "The native WebView2 frame measurement is recorded separately."
+  ]
+}

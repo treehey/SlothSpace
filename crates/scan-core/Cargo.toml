@@ -1,0 +1,18 @@
+[package]
+name = "scan-core"
+description = "Scan task contracts and cancellation primitives for SlothSpace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+fs-model = { path = "../fs-model" }
+crossbeam-channel = { workspace = true }
+
+[lints]
+workspace = true

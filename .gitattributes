@@ -1,0 +1,11 @@
+# Match rustfmt and Prettier on Windows as well as CI.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.zip binary
+*.exe binary

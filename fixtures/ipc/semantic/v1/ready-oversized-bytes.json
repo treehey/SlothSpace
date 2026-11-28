@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "featureStatus": "experimental",
+  "accessMode": "inform_only",
+  "scanId": "scan-ready-oversized",
+  "generatedAt": "2026-07-29T03:34:31Z",
+  "rulesetVersion": "dev-workflows-v1",
+  "collectorSchemaVersion": "scan-tree-context-v1",
+  "privacyMode": "redacted",
+  "state": "ready",
+  "payload": {
+    "summary": {
+      "subjectCount": "1",
+      "semanticItemCount": "1",
+      "unknownItemCount": "0",
+      "conflictingItemCount": "0",
+      "incompleteItemCount": "0",
+      "scanIssueCount": "2",
+      "analyzedNodeCount": "1",
+      "analysisDurationMs": "10"
+    },
+    "subjectGroups": [
+      {
+        "id": "toolchain.pnpm",
+        "displayName": "pnpm",
+        "kind": "toolchain",
+        "itemIds": ["item_057ade92f83b8659"],
+        "itemCount": "1",
+        "size": {
+          "associatedLogicalBytes": "18446744073709551615",
+          "sharedLogicalBytes": "0"
+        },
+        "evidenceStatus": {
+          "relation": "strong",
+          "dataType": "strong",
+          "consequence": "strong"
+        },
+        "hasUserData": false,
+        "hasUnknownItems": false
+      }
+    ],
+    "semanticItems": [
+      {
+        "id": "item_057ade92f83b8659",
+        "subjectReferences": [
+          {
+            "subjectId": "toolchain.pnpm",
+            "relations": ["associated_with"],
+            "dataType": "dependency",
+            "consequences": []
+          }
+        ],
+        "logicalBytes": "18446744073709551615",
+        "evidenceStatus": {
+          "relation": "strong",
+          "dataType": "strong",
+          "consequence": "strong"
+        },
+        "unknownReasons": [],
+        "shared": false,
+        "containsUserData": false,
+        "sourceScopes": ["project_marker"],
+        "displayPath": {
+          "displayPath": "C:\\Users\\<user>\\<private>\\node_modules",
+          "redactionLevel": "user_segment_redacted",
+          "rootKind": "windows_user_home",
+          "stableScopeId": "scope_95f5e68ebb2311ac"
+        },
+        "evidence": {
+          "status": "strong",
+          "reasons": [],
+          "sourceKinds": ["project_marker"],
+          "explanation": "Read-only semantic interpretation derived from scanned structure.",
+          "conflicting": false,
+          "incomplete": false
+        },
+        "explanation": "Read-only semantic interpretation derived from scanned structure.",
+        "actionBoundary": "inform_only"
+      }
+    ],
+    "unknownSummary": {
+      "unknownItemCount": "0",
+      "reasonCounts": []
+    },
+    "scanIssueCount": "2"
+  }
+}

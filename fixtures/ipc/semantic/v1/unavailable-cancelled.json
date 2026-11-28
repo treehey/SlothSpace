@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "featureStatus": "experimental",
+  "accessMode": "inform_only",
+  "scanId": "scan-unavailable-cancelled",
+  "generatedAt": "2026-07-29T03:34:31Z",
+  "rulesetVersion": null,
+  "collectorSchemaVersion": null,
+  "privacyMode": "redacted",
+  "state": "unavailable",
+  "payload": {
+    "reason": "scan_cancelled",
+    "message": "The source scan was cancelled, so no semantic items are available.",
+    "canRetryByRescanning": true,
+    "scanIssueCount": "3",
+    "semanticItems": []
+  }
+}

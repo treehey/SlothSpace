@@ -1,0 +1,456 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ApplicationRuleV1",
+  "description": "Untrusted rule metadata. Lexical checks are partial; reviewed-rule admission is not implemented.",
+  "type": "object",
+  "required": [
+    "allowed_roots",
+    "application_ids",
+    "consequence_code",
+    "contains_user_data",
+    "content_class",
+    "evidence_kind",
+    "evidence_strength",
+    "exclude",
+    "fixture_ids",
+    "include",
+    "include_scope",
+    "relation",
+    "required_privilege",
+    "review_metadata",
+    "risk_level",
+    "risk_rationale",
+    "rule_id",
+    "ruleset_version",
+    "schema_version"
+  ],
+  "properties": {
+    "allowed_roots": {
+      "description": "Declared root capabilities; expansion must be independently contained.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/RuleRoot"
+      }
+    },
+    "application_ids": {
+      "description": "Stable application identifiers, not presentation names.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "consequence_code": {
+      "description": "Stable explanation code; not an instruction to operate.",
+      "type": "string"
+    },
+    "contains_user_data": {
+      "description": "Explicit user-data uncertainty.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/UserDataPresence"
+        }
+      ]
+    },
+    "content_class": {
+      "description": "Content classification, independent of ownership and cleanup.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/RuleContentClass"
+        }
+      ]
+    },
+    "evidence_kind": {
+      "description": "Nature of the reviewed evidence.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/RuleEvidenceKind"
+        }
+      ]
+    },
+    "evidence_strength": {
+      "description": "Claimed evidence ceiling, subject to independent validation.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/RuleEvidenceStrength"
+        }
+      ]
+    },
+    "exclude": {
+      "description": "Non-empty literal exclusions: descendants for subtree rules, siblings for exact rules.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 64,
+      "minItems": 1
+    },
+    "fixture_ids": {
+      "description": "Identifiers of reviewed positive and adversarial fixtures.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "include": {
+      "description": "Literal paths under declared roots; not regex or command lines.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "include_scope": {
+      "description": "Whether includes refer to one exact path or a subtree.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/RuleIncludeScope"
+        }
+      ]
+    },
+    "relation": {
+      "description": "Relationship to application subjects.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/RuleRelation"
+        }
+      ]
+    },
+    "required_privilege": {
+      "description": "Privilege needed to observe the source, never a request to elevate.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ObservationPrivilege"
+        }
+      ]
+    },
+    "review_metadata": {
+      "description": "Review provenance; strings alone do not prove review happened.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/RuleReviewMetadata"
+        }
+      ]
+    },
+    "risk_level": {
+      "description": "Risk annotation, not cleanup authorization.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/RuleRisk"
+        }
+      ]
+    },
+    "risk_rationale": {
+      "description": "Explanation for the risk annotation.",
+      "type": "string"
+    },
+    "rule_id": {
+      "description": "Stable reverse-DNS-like rule identifier.",
+      "type": "string"
+    },
+    "ruleset_version": {
+      "description": "Ruleset version to which this rule belongs.",
+      "type": "string"
+    },
+    "schema_version": {
+      "description": "Contract version; lexical checking requires 1.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0.0
+    },
+    "supported_versions": {
+      "description": "Explicitly supported versions, when known.",
+      "type": ["array", "null"],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "ObservationPrivilege": {
+      "description": "Required observation privilege; cannot trigger privilege changes.",
+      "oneOf": [
+        {
+          "description": "Normal current-user read access.",
+          "type": "string",
+          "enum": ["CurrentUser"]
+        },
+        {
+          "description": "Not available under the current access model.",
+          "type": "string",
+          "enum": ["Unavailable"]
+        }
+      ]
+    },
+    "RuleContentClass": {
+      "description": "Content classification; none of these values grants cleanup authority.",
+      "oneOf": [
+        {
+          "description": "Application files.",
+          "type": "string",
+          "enum": ["Program"]
+        },
+        {
+          "description": "Cache, not an automatic safe-to-delete assertion.",
+          "type": "string",
+          "enum": ["Cache"]
+        },
+        {
+          "description": "Configuration.",
+          "type": "string",
+          "enum": ["Configuration"]
+        },
+        {
+          "description": "User data.",
+          "type": "string",
+          "enum": ["UserData"]
+        },
+        {
+          "description": "Projects or source data.",
+          "type": "string",
+          "enum": ["ProjectData"]
+        },
+        {
+          "description": "Dependencies.",
+          "type": "string",
+          "enum": ["Dependency"]
+        },
+        {
+          "description": "Generated output.",
+          "type": "string",
+          "enum": ["GeneratedOutput"]
+        },
+        {
+          "description": "Temporary content.",
+          "type": "string",
+          "enum": ["Temporary"]
+        },
+        {
+          "description": "Shared component.",
+          "type": "string",
+          "enum": ["SharedComponent"]
+        },
+        {
+          "description": "Runtime.",
+          "type": "string",
+          "enum": ["Runtime"]
+        },
+        {
+          "description": "Installer or package cache.",
+          "type": "string",
+          "enum": ["InstallerPackageCache"]
+        },
+        {
+          "description": "Suspected residual.",
+          "type": "string",
+          "enum": ["SuspectedResidual"]
+        },
+        {
+          "description": "Protected system component.",
+          "type": "string",
+          "enum": ["SystemComponent"]
+        },
+        {
+          "description": "Ordinary file.",
+          "type": "string",
+          "enum": ["OrdinaryFile"]
+        },
+        {
+          "description": "Unknown or insufficient evidence.",
+          "type": "string",
+          "enum": ["Unknown"]
+        }
+      ]
+    },
+    "RuleEvidenceKind": {
+      "description": "Only reviewed exact rules are in this contract.",
+      "oneOf": [
+        {
+          "description": "Exact reviewed rule; review must be verified independently.",
+          "type": "string",
+          "enum": ["ReviewedExactRule"]
+        }
+      ]
+    },
+    "RuleEvidenceStrength": {
+      "description": "Discrete evidence ceiling.",
+      "oneOf": [
+        {
+          "description": "Weak supporting evidence.",
+          "type": "string",
+          "enum": ["Weak"]
+        },
+        {
+          "description": "Moderate supporting evidence.",
+          "type": "string",
+          "enum": ["Moderate"]
+        },
+        {
+          "description": "Strong only if the reviewed exact-rule requirements are met.",
+          "type": "string",
+          "enum": ["Strong"]
+        }
+      ]
+    },
+    "RuleIncludeScope": {
+      "description": "Literal include scope; this does not establish filesystem type or identity.",
+      "oneOf": [
+        {
+          "description": "Match only an exact tokenized path, not any descendant.",
+          "type": "string",
+          "enum": ["Exact"]
+        },
+        {
+          "description": "Match a tokenized path and its descendants, subject to exclusions.",
+          "type": "string",
+          "enum": ["Subtree"]
+        }
+      ]
+    },
+    "RuleRelation": {
+      "description": "The asserted relationship; shared and conflicting cases need separate validation.",
+      "oneOf": [
+        {
+          "description": "A relationship to an application without asserting exclusivity.",
+          "type": "string",
+          "enum": ["Associated"]
+        },
+        {
+          "description": "Explicitly shared across subjects.",
+          "type": "string",
+          "enum": ["Shared"]
+        },
+        {
+          "description": "Relationship is not determined.",
+          "type": "string",
+          "enum": ["Unknown"]
+        }
+      ]
+    },
+    "RuleReviewMetadata": {
+      "description": "Claimed review provenance; independent evidence is mandatory.",
+      "type": "object",
+      "required": ["evidence_refs", "reviewed_date", "reviewers"],
+      "properties": {
+        "evidence_refs": {
+          "description": "References to reproducible evidence.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reviewed_date": {
+          "description": "Review date in ISO format.",
+          "type": "string"
+        },
+        "reviewers": {
+          "description": "Reviewer identifiers.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "RuleRisk": {
+      "description": "Descriptive risk level; does not grant authority.",
+      "oneOf": [
+        {
+          "description": "Risk is unknown.",
+          "type": "string",
+          "enum": ["Unknown"]
+        },
+        {
+          "description": "Low descriptive risk.",
+          "type": "string",
+          "enum": ["Low"]
+        },
+        {
+          "description": "Medium descriptive risk.",
+          "type": "string",
+          "enum": ["Medium"]
+        },
+        {
+          "description": "High descriptive risk.",
+          "type": "string",
+          "enum": ["High"]
+        }
+      ]
+    },
+    "RuleRoot": {
+      "description": "Fixed categories of root. Concrete roots require independently verified capabilities.",
+      "oneOf": [
+        {
+          "description": "Current-user roaming application data.",
+          "type": "string",
+          "enum": ["AppData"]
+        },
+        {
+          "description": "Current-user local application data.",
+          "type": "string",
+          "enum": ["LocalAppData"]
+        },
+        {
+          "description": "Machine-wide application data.",
+          "type": "string",
+          "enum": ["ProgramData"]
+        },
+        {
+          "description": "Native program files.",
+          "type": "string",
+          "enum": ["ProgramFiles"]
+        },
+        {
+          "description": "32-bit program files.",
+          "type": "string",
+          "enum": ["ProgramFilesX86"]
+        },
+        {
+          "description": "Current-user profile.",
+          "type": "string",
+          "enum": ["UserProfile"]
+        },
+        {
+          "description": "Catalog-verified installation root.",
+          "type": "string",
+          "enum": ["InstallRoot"]
+        },
+        {
+          "description": "Catalog-verified package root.",
+          "type": "string",
+          "enum": ["PackageRoot"]
+        },
+        {
+          "description": "Verified portable root.",
+          "type": "string",
+          "enum": ["PortableRoot"]
+        },
+        {
+          "description": "User-selected scan root.",
+          "type": "string",
+          "enum": ["ScanRoot"]
+        }
+      ]
+    },
+    "UserDataPresence": {
+      "description": "Explicit treatment of uncertainty about user data.",
+      "oneOf": [
+        {
+          "description": "Reviewed evidence says user data is present.",
+          "type": "string",
+          "enum": ["Yes"]
+        },
+        {
+          "description": "Reviewed evidence says user data is absent.",
+          "type": "string",
+          "enum": ["No"]
+        },
+        {
+          "description": "Insufficient evidence; defaults to preserving data.",
+          "type": "string",
+          "enum": ["Unknown"]
+        }
+      ]
+    }
+  }
+}

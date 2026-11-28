@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Minimal M3 capability set: reviewed Rust scan commands plus opaque-ID Cleanup Basket preview, confirmation, Recycle Bin execution, cancellation, and Explorer reveal.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slothspace.dev/schemas/cleanup-rule.schema.json",
+  "title": "SlothSpace cleanup rule",
+  "description": "A reviewable explanation rule. Matching a rule never authorizes deletion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "display_name",
+    "description",
+    "category",
+    "source",
+    "match",
+    "risk",
+    "behavior"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$",
+      "minLength": 3,
+      "maxLength": 100
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "category": {
+      "enum": [
+        "installed-application",
+        "portable-application",
+        "regenerable-cache",
+        "user-data",
+        "uninstalled-remnant",
+        "system-or-shared",
+        "ordinary-file",
+        "unknown"
+      ]
+    },
+    "source": {
+      "enum": ["built-in", "community", "local"]
+    },
+    "match": {
+      "$ref": "#/$defs/match"
+    },
+    "risk": {
+      "$ref": "#/$defs/risk"
+    },
+    "behavior": {
+      "$ref": "#/$defs/behavior"
+    }
+  },
+  "$defs": {
+    "pathPattern": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["include_paths", "exclude_paths"],
+      "properties": {
+        "include_paths": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/pathPattern"
+          }
+        },
+        "exclude_paths": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/pathPattern"
+          }
+        },
+        "required_markers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/pathPattern"
+          }
+        }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "explanation"],
+      "properties": {
+        "level": {
+          "enum": ["low", "medium", "high", "protected"]
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "requires_confirmation", "recoverability", "protect_if_contains"],
+      "properties": {
+        "action": {
+          "enum": ["preview-only", "recycle-bin", "official-uninstaller", "never-touch"]
+        },
+        "requires_confirmation": {
+          "type": "boolean"
+        },
+        "recoverability": {
+          "enum": ["not-applicable", "recycle-bin", "external-backup", "not-recoverable"]
+        },
+        "protect_if_contains": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/pathPattern"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-07-16",
+  "sourceRevision": "8abe06a + uncommitted M2 worktree",
+  "environment": {
+    "application": "target-tauri-qa/release/SlothSpace.exe",
+    "buildProfile": "Tauri release, --no-bundle",
+    "os": "Microsoft Windows 11 Home China 10.0.26200 build 26200",
+    "cpu": "AMD Ryzen 9 7940HX with Radeon Graphics",
+    "physicalCores": 16,
+    "logicalProcessors": 32,
+    "physicalMemoryBytes": 16340414464,
+    "gpu": ["NVIDIA GeForce RTX 4070 Laptop GPU", "AMD Radeon(TM) 610M"],
+    "webView2": "150.0.4078.65",
+    "viewportCssPixels": "1440x900",
+    "nativeSystemScaleRuns": "100% / devicePixelRatio 1",
+    "emulatedCoverageRun": "WebView2 devicePixelRatio 2; native OS 200% preset was unavailable on this display"
+  },
+  "fixture": {
+    "dataset": "Pathological · 1M",
+    "logicalNodeCount": 1000000,
+    "focusedDirectory": "Synthetic Scale Lab",
+    "visibleTreemapRegions": 129,
+    "framesPerPrimaryRun": 240,
+    "keyboardEventsPerPrimaryRun": 80,
+    "input": "Alternating ArrowLeft/ArrowRight on the focused Canvas every third animation frame"
+  },
+  "devicePixelRatio1Runs": [
+    {
+      "switchToMeasuredStateMs": 62.5,
+      "frameIntervalMs": {
+        "p50": 4.2,
+        "p95": 4.5,
+        "maximum": 12.6,
+        "over20ms": 0,
+        "over34ms": 0,
+        "estimatedFpsFromP50": 238.095
+      },
+      "keyboardDispatchMs": { "p50": 0.2, "p95": 0.3, "maximum": 0.4 }
+    },
+    {
+      "switchToMeasuredStateMs": 51.4,
+      "frameIntervalMs": {
+        "p50": 4.2,
+        "p95": 4.3,
+        "maximum": 8.4,
+        "over20ms": 0,
+        "over34ms": 0,
+        "estimatedFpsFromP50": 238.095
+      },
+      "keyboardDispatchMs": { "p50": 0.2, "p95": 0.3, "maximum": 0.6 }
+    },
+    {
+      "switchToMeasuredStateMs": 58.7,
+      "frameIntervalMs": {
+        "p50": 4.2,
+        "p95": 4.4,
+        "maximum": 8.7,
+        "over20ms": 0,
+        "over34ms": 0,
+        "estimatedFpsFromP50": 238.095
+      },
+      "keyboardDispatchMs": { "p50": 0.1, "p95": 0.2, "maximum": 0.3 }
+    }
+  ],
+  "devicePixelRatio2CoverageRun": {
+    "frames": 240,
+    "keyboardEvents": 80,
+    "switchToMeasuredStateMs": 54.1,
+    "frameIntervalMs": {
+      "p50": 4.2,
+      "p95": 4.3,
+      "maximum": 4.4,
+      "over20ms": 0,
+      "over34ms": 0,
+      "estimatedFpsFromP50": 238.095
+    },
+    "keyboardDispatchMs": { "p50": 0.2, "p95": 0.3, "maximum": 0.4 },
+    "screenshot": "output/m2-webview2-dpr-200.png"
+  },
+  "nativeProcessTreeMemorySnapshot": {
+    "condition": "After the 1M logical fixture, remote-debugging connection, worker, and keyboard frame runs",
+    "processCount": 7,
+    "totalWorkingSetBytes": 516169728,
+    "sumOfPerProcessPeakWorkingSetBytes": 566005760,
+    "totalPrivateMemoryBytes": 331722752
+  },
+  "limitations": [
+    "Estimated FPS is derived from requestAnimationFrame intervals on this 240 Hz host and is not a product-wide FPS guarantee.",
+    "The 1M value is a logical synthetic count represented by 129 visible regions after the product's bounded aggregation topology.",
+    "The devicePixelRatio 2 run is WebView2 emulation, not a native Windows 200% system-scale session.",
+    "The process-tree memory measurement is a point-in-time snapshot; summed per-process peaks need not have occurred concurrently."
+  ]
+}

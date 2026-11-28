@@ -1,0 +1,59 @@
+name: Package Preview Artifacts
+
+# 仅支持维护者手动触发生成可审计候选包工件，绝不自动创建公开 Release。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-windows-x64:
+    name: Build 0.1.0 Preview (Windows x64 Read-Only)
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.13.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: . -> target
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify repository hygiene
+        run: pnpm repo:check
+
+      - name: Build portable archive, NSIS installer, and SHA256SUMS
+        shell: pwsh
+        run: ./scripts/build-portable.ps1
+
+      - name: Upload preview candidate artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: slothspace-preview-windows-x64
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            output/release/SlothSpace-*-portable-x64.zip
+            output/release/SlothSpace_*_x64-setup.exe
+            output/release/BUILD_MANIFEST.txt
+            output/release/SHA256SUMS.txt

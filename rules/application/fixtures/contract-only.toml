@@ -1,0 +1,24 @@
+# Synthetic structure fixture only. This is not a reviewed rule or an application match.
+schema_version = 1
+rule_id = "org.example.fixture.cache"
+ruleset_version = "0.1.1"
+application_ids = ["org.example.fixture"]
+allowed_roots = ["LocalAppData"]
+include_scope = "Subtree"
+include = ["%LOCALAPPDATA%/FixtureVendor/FixtureApp/Cache"]
+exclude = ["%LOCALAPPDATA%/FixtureVendor/FixtureApp/Cache/Preserve"]
+evidence_kind = "ReviewedExactRule"
+evidence_strength = "Weak"
+content_class = "Unknown"
+relation = "Unknown"
+consequence_code = "insufficient_evidence"
+risk_level = "Unknown"
+risk_rationale = "Synthetic contract fixture; no review or ownership is asserted."
+contains_user_data = "Unknown"
+required_privilege = "CurrentUser"
+fixture_ids = ["contract-only"]
+
+[review_metadata]
+reviewers = ["fixture-only"]
+reviewed_date = "2000-01-01"
+evidence_refs = ["synthetic-contract-only"]

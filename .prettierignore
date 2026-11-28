@@ -1,0 +1,14 @@
+node_modules
+.pnpm-store
+.impeccable
+.agents
+AGENTS.md
+dist
+coverage
+target
+target-tauri-qa
+src-tauri/gen
+output
+pnpm-lock.yaml
+*.snap
+.github/CODEOWNERS

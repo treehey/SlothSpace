@@ -1,0 +1,51 @@
+# JavaScript & Package Managers
+node_modules/
+.pnpm-store/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Rust / Tauri
+target/
+target-tauri-qa/
+**/src-tauri/gen/
+*.pdb
+
+# Local state, disposable volumes, and generated data
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.vhd
+*.vhdx
+artifacts/
+screenshots/
+output/
+output/playwright/
+output/m3-native-qa/
+.playwright-cli/
+.impeccable/
+
+# Local AI assistant instructions & workspace skills (kept local only)
+.agents/
+AGENTS.md
+
+# Editors and operating systems
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
+pnpm-debug.log*
+npm-debug.log*
+yarn-debug.log*

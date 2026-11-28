@@ -1,0 +1,10 @@
+# SlothSpace Application Ownership Ruleset — 版本 0.1.1
+#
+# 当前没有经过 M4B WP6 完整审核的规则。
+# 待审材料在 deferred/，不属于这个清单，也不能作为应用归属证据。
+
+schema_version = 1
+version = "0.1.1"
+
+# 此 manifest 列出的规则 ID 必须与 rules/application/*.toml 文件精确匹配
+rule_ids = []

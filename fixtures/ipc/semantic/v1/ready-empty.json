@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "featureStatus": "experimental",
+  "accessMode": "inform_only",
+  "scanId": "scan-ready-empty",
+  "generatedAt": "2026-07-29T03:34:31Z",
+  "rulesetVersion": "dev-workflows-v1",
+  "collectorSchemaVersion": "scan-tree-context-v1",
+  "privacyMode": "redacted",
+  "state": "ready",
+  "payload": {
+    "summary": {
+      "subjectCount": "0",
+      "semanticItemCount": "0",
+      "unknownItemCount": "0",
+      "conflictingItemCount": "0",
+      "incompleteItemCount": "0",
+      "scanIssueCount": "2",
+      "analyzedNodeCount": "0",
+      "analysisDurationMs": "10"
+    },
+    "subjectGroups": [],
+    "semanticItems": [],
+    "unknownSummary": {
+      "unknownItemCount": "0",
+      "reasonCounts": []
+    },
+    "scanIssueCount": "2"
+  }
+}

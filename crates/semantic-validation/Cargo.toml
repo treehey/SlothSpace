@@ -1,0 +1,21 @@
+[package]
+name = "semantic-validation"
+description = "Read-only cross-crate semantic validation fixtures for SlothSpace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+fs-model = { path = "../fs-model" }
+ownership-engine = { path = "../ownership-engine" }
+scan-core = { path = "../scan-core" }
+windows-integration = { path = "../windows-integration" }
+
+[lints]
+workspace = true

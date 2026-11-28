@@ -1,0 +1,140 @@
+WP2 registry evidence, baseline 8c0009a plus working-tree change
+Windows 11 10.0.26200 x64, Rust 1.98.1, debug, single test thread
+Fixture generator: registry_catalog_fixture_benchmark (fixed strings and counts, no external input)
+started=2026-11-04T00:45:39.3273219+08:00
+cargo test -p windows-integration registry_catalog_fixture_benchmark -j 1 -- --ignored --nocapture --test-threads=1
+test application_catalog::registry::tests::registry_catalog_fixture_benchmark ... records=10 sample=0 elapsed_ns=49000 peak_before_bytes=9121792 peak_after_bytes=9228288
+records=10 sample=1 elapsed_ns=5600 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=2 elapsed_ns=4600 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=3 elapsed_ns=4300 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=4 elapsed_ns=4400 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=5 elapsed_ns=4400 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=6 elapsed_ns=4700 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=7 elapsed_ns=4400 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=8 elapsed_ns=4400 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=9 elapsed_ns=4600 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=10 elapsed_ns=4400 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=11 elapsed_ns=4300 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=12 elapsed_ns=4300 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=13 elapsed_ns=4400 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=14 elapsed_ns=4400 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=15 elapsed_ns=4600 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=16 elapsed_ns=4400 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=17 elapsed_ns=4300 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=18 elapsed_ns=4300 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=19 elapsed_ns=4300 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=20 elapsed_ns=4300 peak_before_bytes=9121792 peak_after_bytes=9297920
+records=10 sample=0 cancel_ns=35100
+records=10 sample=1 cancel_ns=2200
+records=10 sample=2 cancel_ns=1900
+records=10 sample=3 cancel_ns=1900
+records=10 sample=4 cancel_ns=1800
+records=10 sample=5 cancel_ns=1900
+records=10 sample=6 cancel_ns=1900
+records=10 sample=7 cancel_ns=1900
+records=10 sample=8 cancel_ns=1900
+records=10 sample=9 cancel_ns=1800
+records=10 sample=10 cancel_ns=1800
+records=10 sample=11 cancel_ns=1900
+records=10 sample=12 cancel_ns=1900
+records=10 sample=13 cancel_ns=1800
+records=10 sample=14 cancel_ns=1900
+records=10 sample=15 cancel_ns=1900
+records=10 sample=16 cancel_ns=1800
+records=10 sample=17 cancel_ns=1900
+records=10 sample=18 cancel_ns=1800
+records=10 sample=19 cancel_ns=1800
+records=10 sample=20 cancel_ns=1900
+records=1000 sample=0 elapsed_ns=455700 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=1 elapsed_ns=402400 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=2 elapsed_ns=417800 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=3 elapsed_ns=401400 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=4 elapsed_ns=402500 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=5 elapsed_ns=410300 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=6 elapsed_ns=399400 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=7 elapsed_ns=400900 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=8 elapsed_ns=407700 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=9 elapsed_ns=398600 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=10 elapsed_ns=400600 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=11 elapsed_ns=407600 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=12 elapsed_ns=424100 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=13 elapsed_ns=401700 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=14 elapsed_ns=400400 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=15 elapsed_ns=400100 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=16 elapsed_ns=401600 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=17 elapsed_ns=400800 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=18 elapsed_ns=400300 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=19 elapsed_ns=400000 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=20 elapsed_ns=403500 peak_before_bytes=9719808 peak_after_bytes=10027008
+records=1000 sample=0 cancel_ns=112100
+records=1000 sample=1 cancel_ns=108000
+records=1000 sample=2 cancel_ns=109400
+records=1000 sample=3 cancel_ns=107800
+records=1000 sample=4 cancel_ns=109400
+records=1000 sample=5 cancel_ns=106700
+records=1000 sample=6 cancel_ns=123900
+records=1000 sample=7 cancel_ns=106800
+records=1000 sample=8 cancel_ns=108700
+records=1000 sample=9 cancel_ns=106900
+records=1000 sample=10 cancel_ns=108300
+records=1000 sample=11 cancel_ns=107500
+records=1000 sample=12 cancel_ns=109000
+records=1000 sample=13 cancel_ns=107600
+records=1000 sample=14 cancel_ns=109100
+records=1000 sample=15 cancel_ns=107600
+records=1000 sample=16 cancel_ns=108800
+records=1000 sample=17 cancel_ns=107600
+records=1000 sample=18 cancel_ns=110000
+records=1000 sample=19 cancel_ns=106400
+records=1000 sample=20 cancel_ns=109600
+records=10000 sample=0 elapsed_ns=3799800 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=1 elapsed_ns=3749800 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=2 elapsed_ns=3917200 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=3 elapsed_ns=3787200 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=4 elapsed_ns=3746000 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=5 elapsed_ns=3754400 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=6 elapsed_ns=3746500 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=7 elapsed_ns=3670000 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=8 elapsed_ns=3726900 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=9 elapsed_ns=3703400 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=10 elapsed_ns=3721700 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=11 elapsed_ns=3774200 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=12 elapsed_ns=3689700 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=13 elapsed_ns=3818900 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=14 elapsed_ns=3762400 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=15 elapsed_ns=3697000 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=16 elapsed_ns=3675000 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=17 elapsed_ns=3718000 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=18 elapsed_ns=3714600 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=19 elapsed_ns=3782800 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=20 elapsed_ns=3821900 peak_before_bytes=12836864 peak_after_bytes=16052224
+records=10000 sample=0 cancel_ns=1074400
+records=10000 sample=1 cancel_ns=1101400
+records=10000 sample=2 cancel_ns=1042100
+records=10000 sample=3 cancel_ns=1075800
+records=10000 sample=4 cancel_ns=1041100
+records=10000 sample=5 cancel_ns=1035300
+records=10000 sample=6 cancel_ns=1097800
+records=10000 sample=7 cancel_ns=1092400
+records=10000 sample=8 cancel_ns=1075700
+records=10000 sample=9 cancel_ns=1071400
+records=10000 sample=10 cancel_ns=1097800
+records=10000 sample=11 cancel_ns=1074100
+records=10000 sample=12 cancel_ns=1104900
+records=10000 sample=13 cancel_ns=1055400
+records=10000 sample=14 cancel_ns=1070900
+records=10000 sample=15 cancel_ns=1056700
+records=10000 sample=16 cancel_ns=1127500
+records=10000 sample=17 cancel_ns=1087500
+records=10000 sample=18 cancel_ns=1121700
+records=10000 sample=19 cancel_ns=1077500
+records=10000 sample=20 cancel_ns=1068600
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 205 filtered out; finished in 0.22s
+cargo test -p windows-integration native_registry_smoke_is_read_only_and_bounded -j 1 -- --ignored --nocapture --test-threads=1
+test application_catalog::registry::tests::native_registry_smoke_is_read_only_and_bounded ... view=HKLM-64 state=Partial records=154 issues=3
+view=HKLM-32 state=Complete records=270 issues=0
+view=HKCU-64 state=Complete records=18 issues=0
+view=HKCU-32 state=Complete records=18 issues=0
+native registry smoke: views=4, records=460, issues=3, complete=false, elapsed_us=133719
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 205 filtered out; finished in 0.13s
+ended=2026-11-04T00:45:41.3427375+08:00

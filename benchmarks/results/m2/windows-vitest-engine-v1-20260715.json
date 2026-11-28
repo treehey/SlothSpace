@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-07-15",
+  "sourceRevision": "8abe06a + uncommitted M2 worktree",
+  "environment": {
+    "os": "Microsoft Windows NT 10.0.26200.0",
+    "processorIdentifier": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "logicalProcessors": 32,
+    "node": "v22.18.0",
+    "pnpm": "10.13.1",
+    "runner": "Vitest 3.2.7 with jsdom",
+    "browserWorker": "not measured; jsdom fallback executes the same pure engine on the test runner",
+    "gpuAndWebView2": "not measured",
+    "memory": "not measured by this engine benchmark"
+  },
+  "fixture": {
+    "generator": "apps/desktop/src/lib/explorer.benchmark.ts",
+    "nodes": 10001,
+    "layoutNodes": 10000,
+    "boundsLogicalPixels": "1600x900",
+    "logicalAndAllocatedSize": "deterministic 1..8192 byte cycle",
+    "paths": "synthetic D:\\benchmark paths; no user filesystem inventory",
+    "warmups": 1,
+    "layoutSamples": 5,
+    "searchAndCullingSamples": 20,
+    "cacheCondition": "in-process data already allocated; no disk I/O or browser cache"
+  },
+  "measurementsMs": {
+    "layout": {
+      "p50": 29.765,
+      "p95": 36.032,
+      "samples": [36.032, 34.992, 29.765, 27.069, 25.948]
+    },
+    "localSearch": {
+      "p50": 1.997,
+      "p95": 3.033,
+      "samples": [
+        4.337, 3.033, 2.489, 2.036, 2.024, 2.547, 2.328, 2.078, 1.988, 1.947, 2.355, 1.913, 1.955,
+        1.887, 1.907, 1.997, 2.332, 1.956, 1.903, 1.893
+      ]
+    },
+    "culling": {
+      "p50": 0.09,
+      "p95": 0.692,
+      "samples": [
+        0.742, 0.418, 0.454, 0.429, 0.692, 0.099, 0.09, 0.092, 0.091, 0.097, 0.095, 0.09, 0.088,
+        0.088, 0.088, 0.088, 0.088, 0.088, 0.087, 0.086
+      ]
+    }
+  },
+  "limitations": [
+    "This is a pure-engine coverage measurement, not a WebView2 frame-time, input-latency, worker-transfer, GPU, or peak-memory result.",
+    "No performance marketing claim or fixed scale/FPS threshold may be derived from this record.",
+    "The native process memory snapshot is recorded separately in docs/M2_DESIGN_QA.md and is not comparable to this jsdom test process."
+  ]
+}

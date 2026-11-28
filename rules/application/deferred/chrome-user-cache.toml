@@ -1,0 +1,37 @@
+# 待审历史材料：不属于正式 ruleset，原文中的审核与原生测试声明尚未核验。
+# Google Chrome 网页缓存归属规则
+#
+# 审核依据：
+# - Chrome 官方文档：User Data 目录结构
+# - 路径在 Windows 10/11 x64 实机验证
+# - Cache 目录内容为网页资源缓存，由浏览器自动重建
+# - 不含用户书签、历史记录、密码或下载内容
+
+id = "chrome-user-cache"
+name = "Google Chrome 网页缓存"
+application_name = "Google Chrome"
+evidence_class = "RegistryInstalledPath"
+user_data_handling = "NoUserData"
+
+include_paths = [
+    "%LOCALAPPDATA%/Google/Chrome/User Data/Default/Cache",
+    "%LOCALAPPDATA%/Google/Chrome/User Data/Default/Code Cache",
+    "%LOCALAPPDATA%/Google/Chrome/User Data/Default/GPUCache",
+]
+
+exclude_paths = []
+
+explanation_zh_cn = "Google Chrome 的网页资源缓存目录。浏览器会在后续使用中自动重建，清理后首次访问网站可能略慢。"
+explanation_en_us = "Google Chrome web resource cache directories. The browser rebuilds these automatically; first page loads may be slightly slower after cleanup."
+
+[review]
+reviewer = "slothspace-team"
+reviewed_date = "2026-10-01"
+notes = """
+审核要点：
+1. Cache、Code Cache（V8 JS 编译缓存）、GPUCache 均为纯技术缓存，不含用户创作内容。
+2. 路径需要 Chrome 已关闭才能安全清理（进程持有文件锁）。
+3. Default Profile 是默认配置文件；多 Profile 用户的其他 Profile 缓存暂不纳入（避免误覆盖）。
+4. 实机测试：Windows 11 22H2 x64，Chrome 128。
+"""
+native_tested = true

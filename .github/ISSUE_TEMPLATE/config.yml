@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability Report (Private)
+    url: https://github.com/TreeHey/SlothSpace/security/advisories/new
+    about: Privately report Space Guard bypasses, path traversal bugs, or data-loss risks. Do not open a public issue.
+  - name: Documentation Hub
+    url: https://github.com/TreeHey/SlothSpace/blob/main/docs/README.md
+    about: Read architecture, safety invariants, milestone roadmap, and contribution guidelines before filing an issue.

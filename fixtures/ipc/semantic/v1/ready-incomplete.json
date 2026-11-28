@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "featureStatus": "experimental",
+  "accessMode": "inform_only",
+  "scanId": "scan-ready-incomplete",
+  "generatedAt": "2026-07-29T03:34:31Z",
+  "rulesetVersion": "dev-workflows-v1",
+  "collectorSchemaVersion": "scan-tree-context-v1",
+  "privacyMode": "redacted",
+  "state": "ready",
+  "payload": {
+    "summary": {
+      "subjectCount": "1",
+      "semanticItemCount": "1",
+      "unknownItemCount": "1",
+      "conflictingItemCount": "0",
+      "incompleteItemCount": "1",
+      "scanIssueCount": "2",
+      "analyzedNodeCount": "1",
+      "analysisDurationMs": "10"
+    },
+    "subjectGroups": [
+      {
+        "id": "toolchain.cargo",
+        "displayName": "Cargo",
+        "kind": "toolchain",
+        "itemIds": ["item_8d649d5905f7c7c9"],
+        "itemCount": "1",
+        "size": {
+          "associatedLogicalBytes": "10",
+          "sharedLogicalBytes": "0"
+        },
+        "evidenceStatus": {
+          "relation": "incomplete_scan",
+          "dataType": "incomplete_scan",
+          "consequence": "incomplete_scan"
+        },
+        "hasUserData": false,
+        "hasUnknownItems": true
+      }
+    ],
+    "semanticItems": [
+      {
+        "id": "item_8d649d5905f7c7c9",
+        "subjectReferences": [
+          {
+            "subjectId": "toolchain.cargo",
+            "relations": ["associated_with"],
+            "dataType": "temporary",
+            "consequences": ["unknown"]
+          }
+        ],
+        "logicalBytes": "10",
+        "evidenceStatus": {
+          "relation": "incomplete_scan",
+          "dataType": "incomplete_scan",
+          "consequence": "incomplete_scan"
+        },
+        "unknownReasons": ["incomplete_scan"],
+        "shared": false,
+        "containsUserData": false,
+        "sourceScopes": ["filesystem_observation"],
+        "displayPath": {
+          "displayPath": "<long-path>\\<private>\\target",
+          "redactionLevel": "scope_redacted",
+          "rootKind": "long_path",
+          "stableScopeId": "scope_d0cad99634b08737"
+        },
+        "evidence": {
+          "status": "incomplete_scan",
+          "reasons": ["incomplete_scan"],
+          "sourceKinds": ["filesystem_observation"],
+          "explanation": "Evidence is incomplete or insufficient; this item remains informational only.",
+          "conflicting": false,
+          "incomplete": true
+        },
+        "explanation": "Evidence is incomplete or insufficient; this item remains informational only.",
+        "actionBoundary": "inform_only"
+      }
+    ],
+    "unknownSummary": {
+      "unknownItemCount": "1",
+      "reasonCounts": [
+        {
+          "reason": "incomplete_scan",
+          "count": "1"
+        }
+      ]
+    },
+    "scanIssueCount": "2"
+  }
+}

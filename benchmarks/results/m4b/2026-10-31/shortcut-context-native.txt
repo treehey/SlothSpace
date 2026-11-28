@@ -1,0 +1,23 @@
+    Blocking waiting for file lock on build directory
+   Compiling windows-integration v0.1.0 (<repo-root>\crates\windows-integration)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 48.54s
+     Running unittests src\lib.rs (target\debug\deps\windows_integration-dc204925dcb8440a.exe)
+
+running 1 test
+shortcut fixture sample: count=100, iteration=0, elapsed_us=71663, targets=80, entries=102, retained=100, attempted=100, content_bytes=30160, max_read=119, issues=ShortcutIssueCounts { enumeration: 0, unsupported: 10, malformed: 30, read_failed: 0, budget: 0, cancelled: 0, unavailable: 0 }
+shortcut fixture sample: count=100, iteration=1, elapsed_us=69634, targets=80, entries=102, retained=100, attempted=100, content_bytes=30160, max_read=119, issues=ShortcutIssueCounts { enumeration: 0, unsupported: 10, malformed: 30, read_failed: 0, budget: 0, cancelled: 0, unavailable: 0 }
+shortcut fixture sample: count=100, iteration=2, elapsed_us=66291, targets=80, entries=102, retained=100, attempted=100, content_bytes=30160, max_read=119, issues=ShortcutIssueCounts { enumeration: 0, unsupported: 10, malformed: 30, read_failed: 0, budget: 0, cancelled: 0, unavailable: 0 }
+shortcut fixture sample: count=100, iteration=3, elapsed_us=63968, targets=80, entries=102, retained=100, attempted=100, content_bytes=30160, max_read=119, issues=ShortcutIssueCounts { enumeration: 0, unsupported: 10, malformed: 30, read_failed: 0, budget: 0, cancelled: 0, unavailable: 0 }
+shortcut fixture sample: count=100, iteration=4, elapsed_us=61574, targets=80, entries=102, retained=100, attempted=100, content_bytes=30160, max_read=119, issues=ShortcutIssueCounts { enumeration: 0, unsupported: 10, malformed: 30, read_failed: 0, budget: 0, cancelled: 0, unavailable: 0 }
+shortcut fixture distribution: count=100, samples=5, first_us=71663, median_us=66291, p95_us=71663, max_us=71663, working_set_before=9748480, working_set_after=11202560, process_peak_after=11702272
+shortcut fixture cancellation: count=100, after_attempts=50, request_to_return_us=89, total_us=36214, content_bytes=15068
+shortcut fixture sample: count=5000, iteration=0, elapsed_us=2723892, targets=4000, entries=5002, retained=5000, attempted=5000, content_bytes=1508000, max_read=119, issues=ShortcutIssueCounts { enumeration: 0, unsupported: 500, malformed: 1500, read_failed: 0, budget: 0, cancelled: 0, unavailable: 0 }
+shortcut fixture sample: count=5000, iteration=1, elapsed_us=2731613, targets=4000, entries=5002, retained=5000, attempted=5000, content_bytes=1508000, max_read=119, issues=ShortcutIssueCounts { enumeration: 0, unsupported: 500, malformed: 1500, read_failed: 0, budget: 0, cancelled: 0, unavailable: 0 }
+shortcut fixture sample: count=5000, iteration=2, elapsed_us=2740492, targets=4000, entries=5002, retained=5000, attempted=5000, content_bytes=1508000, max_read=119, issues=ShortcutIssueCounts { enumeration: 0, unsupported: 500, malformed: 1500, read_failed: 0, budget: 0, cancelled: 0, unavailable: 0 }
+shortcut fixture sample: count=5000, iteration=3, elapsed_us=2670158, targets=4000, entries=5002, retained=5000, attempted=5000, content_bytes=1508000, max_read=119, issues=ShortcutIssueCounts { enumeration: 0, unsupported: 500, malformed: 1500, read_failed: 0, budget: 0, cancelled: 0, unavailable: 0 }
+shortcut fixture sample: count=5000, iteration=4, elapsed_us=2667195, targets=4000, entries=5002, retained=5000, attempted=5000, content_bytes=1508000, max_read=119, issues=ShortcutIssueCounts { enumeration: 0, unsupported: 500, malformed: 1500, read_failed: 0, budget: 0, cancelled: 0, unavailable: 0 }
+shortcut fixture distribution: count=5000, samples=5, first_us=2723892, median_us=2723892, p95_us=2740492, max_us=2740492, working_set_before=13533184, working_set_after=13635584, process_peak_after=22491136
+shortcut fixture cancellation: count=5000, after_attempts=2500, request_to_return_us=1398, total_us=1383602, content_bytes=753988
+test application_catalog::shortcuts::collection::tests::native_owned_shortcut_collection_benchmark ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 172 filtered out; finished in 25.29s

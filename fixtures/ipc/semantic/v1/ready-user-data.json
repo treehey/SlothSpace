@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "featureStatus": "experimental",
+  "accessMode": "inform_only",
+  "scanId": "scan-ready-user-data",
+  "generatedAt": "2026-07-29T03:34:31Z",
+  "rulesetVersion": "dev-workflows-v1",
+  "collectorSchemaVersion": "scan-tree-context-v1",
+  "privacyMode": "redacted",
+  "state": "ready",
+  "payload": {
+    "summary": {
+      "subjectCount": "1",
+      "semanticItemCount": "1",
+      "unknownItemCount": "0",
+      "conflictingItemCount": "0",
+      "incompleteItemCount": "0",
+      "scanIssueCount": "2",
+      "analyzedNodeCount": "1",
+      "analysisDurationMs": "10"
+    },
+    "subjectGroups": [
+      {
+        "id": "user.local",
+        "displayName": "User-owned data",
+        "kind": "user",
+        "itemIds": ["item_21251cf344734faa"],
+        "itemCount": "1",
+        "size": {
+          "associatedLogicalBytes": "512",
+          "sharedLogicalBytes": "0"
+        },
+        "evidenceStatus": {
+          "relation": "moderate",
+          "dataType": "moderate",
+          "consequence": "moderate"
+        },
+        "hasUserData": true,
+        "hasUnknownItems": false
+      }
+    ],
+    "semanticItems": [
+      {
+        "id": "item_21251cf344734faa",
+        "subjectReferences": [
+          {
+            "subjectId": "user.local",
+            "relations": ["user_owned"],
+            "dataType": "user_data",
+            "consequences": ["contains_user_data"]
+          }
+        ],
+        "logicalBytes": "512",
+        "evidenceStatus": {
+          "relation": "moderate",
+          "dataType": "moderate",
+          "consequence": "moderate"
+        },
+        "unknownReasons": [],
+        "shared": false,
+        "containsUserData": true,
+        "sourceScopes": ["user_context"],
+        "displayPath": {
+          "displayPath": "C:\\Users\\<user>\\<private>",
+          "redactionLevel": "user_segment_redacted",
+          "rootKind": "windows_user_home",
+          "stableScopeId": "scope_78bc89d599c2006f"
+        },
+        "evidence": {
+          "status": "moderate",
+          "reasons": [],
+          "sourceKinds": ["user_context"],
+          "explanation": "Read-only semantic interpretation derived from scanned structure.",
+          "conflicting": false,
+          "incomplete": false
+        },
+        "explanation": "Read-only semantic interpretation derived from scanned structure.",
+        "actionBoundary": "inform_only"
+      }
+    ],
+    "unknownSummary": {
+      "unknownItemCount": "0",
+      "reasonCounts": []
+    },
+    "scanIssueCount": "2"
+  }
+}

@@ -1,0 +1,21 @@
+schema_version = 1
+id = "example.windows-system"
+display_name = "Windows system directory"
+description = "A protected example proving that system locations are never proposed for direct cleanup."
+category = "system-or-shared"
+source = "built-in"
+
+[match]
+include_paths = ["%SYSTEMROOT%/**"]
+exclude_paths = []
+required_markers = ["System32"]
+
+[risk]
+level = "protected"
+explanation = "Removing Windows components can make the operating system unstable or unbootable."
+
+[behavior]
+action = "never-touch"
+requires_confirmation = true
+recoverability = "not-recoverable"
+protect_if_contains = ["System32", "WinSxS", "servicing"]

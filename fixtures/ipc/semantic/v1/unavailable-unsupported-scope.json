@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "featureStatus": "experimental",
+  "accessMode": "inform_only",
+  "scanId": "scan-unavailable-scope",
+  "generatedAt": "2026-07-29T03:34:31Z",
+  "rulesetVersion": null,
+  "collectorSchemaVersion": null,
+  "privacyMode": "redacted",
+  "state": "unavailable",
+  "payload": {
+    "reason": "unsupported_scope",
+    "message": "The selected scan scope cannot be interpreted conservatively.",
+    "canRetryByRescanning": true,
+    "scanIssueCount": "0",
+    "semanticItems": []
+  }
+}

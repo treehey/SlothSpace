@@ -1,0 +1,10 @@
+# Safety-critical boundaries require core maintainer review.
+/SECURITY.md                              @TreeHey
+/PRIVACY.md                               @TreeHey
+/.github/                                 @TreeHey
+/rules/                                   @TreeHey
+/crates/cleanup-engine/                   @TreeHey
+/crates/rule-engine/                      @TreeHey
+/crates/windows-integration/              @TreeHey
+/apps/desktop/src-tauri/capabilities/     @TreeHey
+/apps/desktop/src-tauri/tauri*.conf.json  @TreeHey
