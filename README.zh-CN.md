@@ -3,7 +3,7 @@
 
   <h1>SlothSpace</h1>
 
-  <p><strong>看清 Windows 空间去了哪里 —— 清晰、本地、不盲删。</strong></p>
+  <p><strong>找出 Windows 上最占空间的文件和文件夹，并在资源管理器中定位。</strong></p>
 
   <p>
     <a href="https://github.com/treehey/SlothSpace/releases/tag/v0.1.0-preview"><img src="https://img.shields.io/github/v/release/treehey/SlothSpace?include_prereleases&style=flat-square&label=preview&color=3ca675" alt="最新预览版" /></a>
@@ -15,6 +15,12 @@
   <p>
     <a href="./README.md">English</a> ·
     <strong>简体中文</strong>
+  </p>
+
+  <p>
+    <a href="https://github.com/treehey/SlothSpace/releases/download/v0.1.0-preview/SlothSpace-0.1.0-portable-x64.zip"><strong>⬇ 下载 Windows 免安装版（Portable ZIP）</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/treehey/SlothSpace/releases/tag/v0.1.0-preview">发行说明与校验哈希</a>
   </p>
 </div>
 
@@ -48,7 +54,7 @@
 
 - **交互式空间地图**：矩形树图（Treemap）结合次级目录嵌套预览、目录树、顶部构成条与详情面板实时联动。
 - **准确的 NTFS 容量语义**：自由切换**逻辑大小**与**实际占用**；同卷硬链接仅计一次物理空间；默认不跟随符号链接与目录联接（Junction），避免循环遍历；无权限目录如实标示，不伪装成 `0 B`。
-- **稳健应对大卷**：Rust 紧凑内存索引（`ScanTree`）配合有界预览流，在数百万文件大卷上依然保持稳定内存占用与毫秒级取消响应。
+- **大卷实测验证**：Rust 紧凑内存索引（`ScanTree`）配合有界预览流，已在一个约 229 万项的 NTFS 卷上实测验证了完整扫描、全范围搜索与中途取消（见[测试条件与实测记录](./docs/BASIC_RELEASE_CANDIDATE_REPORT.md#22-真实大卷端到端扫描取消下钻与搜索复验本机-d-618-gib--2287-万项)）。
 - **本地即时搜索与筛选**：`Ctrl+K` 全范围检索文件名/目录名，支持按类型、修改时间和排序方式过滤。
 - **核验后定位与一键重扫**：打开资源管理器前以 `no-follow` 重新核验对象身份；外部处理完文件后可一键重扫当前根目录。
 - **完全离线、零遥测**：无账号、无云同步、无统计上报、零外部网络请求（严格 CSP `default-src 'self'`）。

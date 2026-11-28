@@ -3,7 +3,7 @@
 
   <h1>SlothSpace</h1>
 
-  <p><strong>See where your Windows storage went — clearly, locally, and without guesswork.</strong></p>
+  <p><strong>Find the largest files and folders on Windows, inspect their space usage, and reveal them in File Explorer.</strong></p>
 
   <p>
     <a href="https://github.com/treehey/SlothSpace/releases/tag/v0.1.0-preview"><img src="https://img.shields.io/github/v/release/treehey/SlothSpace?include_prereleases&style=flat-square&label=preview&color=3ca675" alt="Latest Preview Release" /></a>
@@ -15,6 +15,12 @@
   <p>
     <strong>English</strong> ·
     <a href="./README.zh-CN.md">简体中文</a>
+  </p>
+
+  <p>
+    <a href="https://github.com/treehey/SlothSpace/releases/download/v0.1.0-preview/SlothSpace-0.1.0-portable-x64.zip"><strong>⬇ Download Portable ZIP (Windows 11 x64)</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/treehey/SlothSpace/releases/tag/v0.1.0-preview">Release Notes &amp; SHA-256</a>
   </p>
 </div>
 
@@ -48,7 +54,7 @@
 
 - **Interactive Space Map**: Squarified treemap with nested sub-directory previews, synchronized directory tree, top composition bar, and hover details.
 - **Accurate NTFS Accounting**: Switch between **Logical Size** and **Allocated Size**, count hard-linked files once per volume, skip reparse points/junctions by default to prevent traversal loops, and surface access-denied paths honestly instead of hiding them as `0 B`.
-- **Handles Large Volumes**: Compact Rust arena index (`ScanTree`) with bounded live preview streaming keeps memory stable and cancellation responsive even across multi-million-file NTFS drives.
+- **Verified on Large Volumes**: Compact Rust arena index (`ScanTree`) with bounded live preview streaming — verified across full scan, search, and cancellation on a ~2.29M-item NTFS volume ([test conditions & measurements](./docs/BASIC_RELEASE_CANDIDATE_REPORT.md#22-真实大卷端到端扫描取消下钻与搜索复验本机-d-618-gib--2287-万项)).
 - **Fast Local Search & Filters**: Full-scope search (`Ctrl+K`) with filters for type, modified time, and sort order.
 - **Verified Explorer Reveal & Rescan**: Revalidates file identity (`no-follow`) before selecting an item in Windows File Explorer, plus one-click rescan of the current root.
 - **Offline & Zero Telemetry**: No accounts, no cloud sync, no analytics, no outbound network requests (`default-src 'self'`).
