@@ -1709,7 +1709,14 @@ mod tests {
                 fs::remove_dir(&self.0).unwrap();
             }
         }
-        let temp = std::env::temp_dir();
+        let canonical_temp = std::env::temp_dir().canonicalize().unwrap();
+        let temp = match canonical_temp
+            .to_str()
+            .and_then(|s| s.strip_prefix(r"\\?\"))
+        {
+            Some(stripped) => std::path::PathBuf::from(stripped),
+            None => canonical_temp,
+        };
         let root = temp.join(format!(
             "slothspace-AppMapAlias-{}-{}",
             std::process::id(),

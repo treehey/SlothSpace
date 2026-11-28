@@ -623,9 +623,18 @@ struct OwnedLinks {
 }
 
 #[cfg(windows)]
+fn canonical_temp_dir() -> PathBuf {
+    let canonical = std::env::temp_dir().canonicalize().unwrap();
+    match canonical.to_str().and_then(|s| s.strip_prefix(r"\\?\")) {
+        Some(stripped) => PathBuf::from(stripped),
+        None => canonical,
+    }
+}
+
+#[cfg(windows)]
 impl OwnedLinks {
     fn create(count: usize) -> Self {
-        let root = std::env::temp_dir().join(format!(
+        let root = canonical_temp_dir().join(format!(
             "slothspace-owned-shortcut-bench-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()

@@ -148,10 +148,20 @@ fn native_read(node: &fs_model::FileSystemNode) -> io::Result<String> {
 }
 
 #[cfg(windows)]
+fn canonical_temp_dir() -> std::path::PathBuf {
+    let canonical = std::env::temp_dir().canonicalize().unwrap();
+    match canonical.to_str().and_then(|s| s.strip_prefix(r"\\?\")) {
+        Some(stripped) => std::path::PathBuf::from(stripped),
+        None => canonical,
+    }
+}
+
+#[cfg(windows)]
 #[test]
 fn native_owned_link_identity_read_is_non_mutating_and_rejects_replacement() {
     use fs_model::{FileIdentity, FileSystemNode, NodeId, NodeType, ScanState};
-    let root = std::env::temp_dir().join(format!(
+    let temp = canonical_temp_dir();
+    let root = temp.join(format!(
         "slothspace-owned-shortcut-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
@@ -216,9 +226,7 @@ fn native_owned_link_identity_read_is_non_mutating_and_rejects_replacement() {
         std::fs::read(root.join(".slothspace-owned")).unwrap(),
         b"shortcut-native-test"
     );
-    assert!(root
-        .parent()
-        .is_some_and(|parent| parent == std::env::temp_dir()));
+    assert!(root.parent().is_some_and(|parent| parent == temp));
     assert!(root
         .file_name()
         .unwrap()
