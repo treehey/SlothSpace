@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.0-preview] - 2026-12-28
+
+### Summary
+
+Unlocks the audited **Safe Cleanup Basket (`M3`)** hardened for multi-million-node `ScanTree` volumes, and introduces the opt-in **Local Safe `stdio` MCP Server (`slothspace-mcp`, ADR-009)** with read-only storage queries and Draft-only cleanup collaboration.
+
+> **Support Scope Note**: Verified on **Windows 11 x64 (NTFS)** with isolated `target/` Recycle Bin fixtures. Alternate Recycle Bin policies (disabled/quota/oversize), Windows 10, native 125%–200% DPI, Windows High Contrast, and screen readers remain tracked as `ADR-006` Release Candidate blockers rather than claimed as verified.
+
+### Added
+
+- **Shared Read-Only Compact Index (`crates/scan-index`)**:
+  - Extracted `ScanTree` / `ScanTreeBuilder` from `apps/desktop/src-tauri` into a pure domain crate shared by desktop and `slothspace-mcp`, adding `O(depth)` CSR path lookup (`find_complete_node_by_path`), single-pass batch hard-link counting (`observed_hard_link_counts`), and bounded Top-K consumer queries (`top_consumers`).
+- **Safe Cleanup Basket Enabled by Default (`default = ["cleanup-basket"]`)**:
+  - Unlocked server-side preview, `Space Guard` path protection, independent high-risk acknowledgement, immutable confirmation, `IFileOperation` Windows Recycle Bin execution, cooperative cancellation, and zero-path SQLite audit logging (`slothspace.sqlite3`).
+  - Hardened for large `ScanTree` volumes: lock-free candidate assembly with single-link fast-path, `async` `create_cleanup_draft` preflight, bounded automatic post-cleanup rescan (`<= 25,000` estimated entries; larger ranges guide users to explicit progress-tracked rescan), window-close active cancellation, stale-scan expiration checks, and bounded retained plan memory.
+  - Full `zh`/`en` localization across Cleanup Basket and Details Panel, removal of internal `M3` labels, live `cleanup-progress` subscription, and snapshot-backed candidate retention so items added from search results or other pages never vanish in indexed mode.
+  - Strictly read-only desktop builds remain verifiable at compile time via `--no-default-features`; all `experimental-*` application-ownership features remain excluded from defaults.
+- **Local Safe `stdio` MCP Server (`apps/mcp-server` / `slothspace-mcp`) & Draft-Only Bridge (`crates/cleanup-proposal`, ADR-009)**:
+  - Standalone zero-network, `#![forbid(unsafe_code)]`, compile-time zero-write `stdio` JSON-RPC 2.0 binary (`windows-integration` compiled with `default-features = false`, excluding `cleanup-engine` and Recycle Bin adapters).
+  - Phase 1 read-only tools under explicit `--allow-root` `no-follow` anchored roots: `slothspace_list_authorized_roots`, `slothspace_scan_root`, `slothspace_get_scope`, `slothspace_get_top_consumers`, `slothspace_search_nodes`, `slothspace_get_scan_issues_summary`, and `slothspace_explain_rules` (with `--redact-paths` privacy option and untrusted-data sanitization).
+  - Phase 2 Draft-only collaboration (`slothspace_submit_cleanup_draft`, `slothspace_list_draft_statuses`, disableable via `--disable-draft-submit`): submits bounded sanitized proposals into `%LOCALAPPDATA%\com.treehey.slothspace\draft-inbox\`; SlothSpace Desktop re-verifies every item's `FileIdentity` against the live `ScanTree` and enforces full manual preview, `Space Guard`, and confirmation before any Recycle Bin call.
+
+---
+
 ## [0.1.0-preview] - 2026-11-29
 
 ### Summary

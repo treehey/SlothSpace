@@ -25,23 +25,24 @@ Welcome to the engineering, design, safety, and governance documentation for **S
 
 ## 2. Open-Source Governance & Release · 开源治理与发行准备
 
-| Document                                                                                                                              | Focus / 内容说明                                                                                             |
-| :------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------- |
-| [`OPEN_SOURCE.md`](./OPEN_SOURCE.md)                                                                                                  | Open-source governance, rule review standards, issue triage, and release controls · 开源治理指南             |
-| [`../CONTRIBUTING.md`](../CONTRIBUTING.md) · [`i18n/CONTRIBUTING.zh-CN.md`](./i18n/CONTRIBUTING.zh-CN.md)                             | Contributor guide, architectural guardrails, and quality gates · 贡献指南（英 / 中）                         |
-| [`../SECURITY.md`](../SECURITY.md) · [`i18n/SECURITY.zh-CN.md`](./i18n/SECURITY.zh-CN.md)                                             | Supported versions & private vulnerability reporting · 安全政策与漏洞报告（英 / 中）                         |
-| [`../CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) · [`i18n/CODE_OF_CONDUCT.zh-CN.md`](./i18n/CODE_OF_CONDUCT.zh-CN.md)                 | Community Code of Conduct · 社区行为准则（英 / 中）                                                          |
-| [`MILESTONES.md`](./MILESTONES.md)                                                                                                    | Master `M0`–`M6` milestone definitions and exit criteria · 里程碑路线与验收门槛                              |
-| [`BASIC_RELEASE_PLAN.md`](./BASIC_RELEASE_PLAN.md)                                                                                    | `0.1.0 Preview` read-only release scope and work-package tracker (`B0`–`B6`) · 基础预览版交付计划            |
-| [`BASIC_RELEASE_CANDIDATE_REPORT.md`](./BASIC_RELEASE_CANDIDATE_REPORT.md)                                                            | Full gate results, SHA-256 checksums, IPC audit, and native QA evidence for `0.1.0 Preview` · 候选包审阅报告 |
-| [`release/RELEASE_NOTES_0.1.0_PREVIEW.md`](./release/RELEASE_NOTES_0.1.0_PREVIEW.md)                                                  | Bilingual `0.1.0 Preview` release notes · 预览版发行说明                                                     |
-| [`release/README-PREVIEW.txt`](./release/README-PREVIEW.txt) · [`release/THIRD_PARTY_NOTICES.txt`](./release/THIRD_PARTY_NOTICES.txt) | Portable bundle user guide & third-party license notices · 便携包说明与第三方许可声明                        |
+| Document                                                                                                                                                                    | Focus / 内容说明                                                                                                   |
+| :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| [`OPEN_SOURCE.md`](./OPEN_SOURCE.md)                                                                                                                                        | Open-source governance, rule review standards, issue triage, and release controls · 开源治理指南                   |
+| [`../CONTRIBUTING.md`](../CONTRIBUTING.md) · [`i18n/CONTRIBUTING.zh-CN.md`](./i18n/CONTRIBUTING.zh-CN.md)                                                                   | Contributor guide, architectural guardrails, and quality gates · 贡献指南（英 / 中）                               |
+| [`../SECURITY.md`](../SECURITY.md) · [`i18n/SECURITY.zh-CN.md`](./i18n/SECURITY.zh-CN.md)                                                                                   | Supported versions & private vulnerability reporting · 安全政策与漏洞报告（英 / 中）                               |
+| [`../CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) · [`i18n/CODE_OF_CONDUCT.zh-CN.md`](./i18n/CODE_OF_CONDUCT.zh-CN.md)                                                       | Community Code of Conduct · 社区行为准则（英 / 中）                                                                |
+| [`MILESTONES.md`](./MILESTONES.md)                                                                                                                                          | Master `M0`–`M6` milestone definitions and exit criteria · 里程碑路线与验收门槛                                    |
+| [`BASIC_RELEASE_PLAN.md`](./BASIC_RELEASE_PLAN.md)                                                                                                                          | `0.1.0 Preview` read-only release scope and work-package tracker (`B0`–`B6`) · 基础预览版交付计划                  |
+| [`BASIC_RELEASE_CANDIDATE_REPORT.md`](./BASIC_RELEASE_CANDIDATE_REPORT.md)                                                                                                  | Full gate results, SHA-256 checksums, IPC audit, and native QA evidence for `0.1.0 Preview` · 0.1.0 候选包审阅报告 |
+| [`V0_2_PREVIEW_REPORT.md`](./V0_2_PREVIEW_REPORT.md)                                                                                                                        | Safety audit, native Design QA, MCP verification, and full gate results for `0.2.0 Preview` · 0.2.0 审计与验收报告 |
+| [`release/RELEASE_NOTES_0.1.0_PREVIEW.md`](./release/RELEASE_NOTES_0.1.0_PREVIEW.md) · [`release/RELEASE_NOTES_0.2.0_PREVIEW.md`](./release/RELEASE_NOTES_0.2.0_PREVIEW.md) | Preview release notes (`0.1.0` & `0.2.0`) · 预览版发行说明                                                         |
+| [`release/README-PREVIEW.txt`](./release/README-PREVIEW.txt) · [`release/THIRD_PARTY_NOTICES.txt`](./release/THIRD_PARTY_NOTICES.txt)                                       | Portable bundle user guide & third-party license notices · 便携包说明与第三方许可声明                              |
 
 ---
 
 ## 3. Architecture Decisions, Audits & Research · 架构决策与研究记录
 
-- **ADRs**: [`adr/007-m4-application-ownership.md`](./adr/007-m4-application-ownership.md)
+- **ADRs**: [`adr/007-m4-application-ownership.md`](./adr/007-m4-application-ownership.md) · [`adr/009-local-safe-mcp-server.md`](./adr/009-local-safe-mcp-server.md)
 - **Performance & Memory Audits**: [`BASIC_SCAN_PERFORMANCE.md`](./BASIC_SCAN_PERFORMANCE.md) · [`audits/o2-path-identity-optimization.md`](./audits/o2-path-identity-optimization.md)
 - **Domain Research & Competitor Analysis**: [`COMPETITORS.md`](./COMPETITORS.md) · [`BASIC_RELEASE_COMPETITOR_RESEARCH.md`](./BASIC_RELEASE_COMPETITOR_RESEARCH.md) · [`research/slothspace-demand-research.md`](./research/slothspace-demand-research.md) · [`research/slothspace-open-source-ecosystem.md`](./research/slothspace-open-source-ecosystem.md)
 

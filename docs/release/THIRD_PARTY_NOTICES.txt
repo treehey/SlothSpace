@@ -1,11 +1,15 @@
-SlothSpace 0.1.0 Preview - Third-Party Software & License Notices
+SlothSpace 0.2.0 Preview - Third-Party Software & License Notices
 =================================================================
 
 SlothSpace is distributed under the MIT License (see LICENSE in this archive).
 
-This 0.1.0 Preview release is compiled with default Cargo features (`default = []`,
-strictly read-only analysis surface; `cleanup-basket`, `rusqlite`, and `experimental-*`
-features are excluded from the compiled binary).
+This 0.2.0 Preview release compiles `SlothSpace.exe` with default Cargo features
+(`default = ["cleanup-basket"]`, excluding all `experimental-*` features) and
+`slothspace-mcp.exe` with zero write/Tauri/HTTP dependencies (`windows-integration`
+with `default-features = false`). Local Cleanup Basket audit logging binds to
+Windows' built-in `winsqlite3.dll` rather than bundling a third-party SQLite crate.
+The 34 external Rust crates linked by `slothspace-mcp.exe` are a strict subset of
+the 241 external Rust runtime crates listed below.
 
 1. Bundled Frontend Runtime Packages (Resolved from pnpm-lock.yaml)
 -------------------------------------------------------------------

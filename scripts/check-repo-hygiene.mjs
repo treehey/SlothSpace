@@ -31,13 +31,32 @@ if (uniqueVersions.size !== 1) {
   errors.push(`Version mismatch across manifests: ${JSON.stringify(versions)}`);
 }
 
-// 2. 核对 Tauri 默认构建保持只读 (default = [])
+// 2. 核对 Tauri 默认构建仅启用已验收的 cleanup-basket，绝不把 experimental-* 编入默认发行
 const desktopCargo = fs.readFileSync(
   path.join(repoRoot, "apps/desktop/src-tauri/Cargo.toml"),
   "utf8",
 );
-if (!/^default\s*=\s*\[\s*\]/m.test(desktopCargo)) {
-  errors.push("apps/desktop/src-tauri/Cargo.toml must keep `default = []` for 0.1.0 Preview.");
+if (!/^default\s*=\s*\[\s*"cleanup-basket"\s*\]/m.test(desktopCargo)) {
+  errors.push(
+    'apps/desktop/src-tauri/Cargo.toml must set `default = ["cleanup-basket"]` (and exclude all experimental-* features) for 0.2.0 Preview.',
+  );
+}
+
+// 2b. 核对本地安全 MCP Server 编译期零写隔离（ADR-009 D02）
+const mcpCargo = fs.readFileSync(path.join(repoRoot, "apps/mcp-server/Cargo.toml"), "utf8");
+const mcpActiveLines = mcpCargo
+  .split(/\r?\n/)
+  .filter((line) => !line.trimStart().startsWith("#"))
+  .join("\n");
+if (/\bcleanup-engine\b/.test(mcpActiveLines) || /\btauri\b/.test(mcpActiveLines)) {
+  errors.push(
+    "apps/mcp-server/Cargo.toml must not depend on cleanup-engine or tauri (ADR-009 zero-write isolation).",
+  );
+}
+if (!/windows-integration\s*=\s*\{[^}]*default-features\s*=\s*false/.test(mcpActiveLines)) {
+  errors.push(
+    "apps/mcp-server/Cargo.toml must disable windows-integration default features to exclude Recycle Bin adapters.",
+  );
 }
 
 // 3. 核对 Git 跟踪文件不含数据库、构建产物、密钥或忽略目录泄漏
