@@ -59,6 +59,7 @@ interface AppState {
   basket: CleanupItem[];
   basketOpen: boolean;
   nativeCleanupNodeIds: string[];
+  nativeCleanupSnapshots: Record<string, FileNode>;
   nativeCleanupOpen: boolean;
   scanning: boolean;
   scanProgress: number;
@@ -93,7 +94,7 @@ interface AppState {
   removeFromBasket: (id: string) => void;
   clearBasket: () => void;
   setBasketOpen: (open: boolean) => void;
-  addNativeCleanupNode: (nodeId: string) => void;
+  addNativeCleanupNode: (nodeId: string, snapshot?: FileNode) => void;
   removeNativeCleanupNode: (nodeId: string) => void;
   clearNativeCleanupNodes: () => void;
   setNativeCleanupOpen: (open: boolean) => void;
@@ -230,6 +231,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   basket: [],
   basketOpen: false,
   nativeCleanupNodeIds: [],
+  nativeCleanupSnapshots: {},
   nativeCleanupOpen: false,
   scanning: false,
   scanProgress: 0,
@@ -350,17 +352,30 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((state) => ({ basket: state.basket.filter((item) => item.id !== id) })),
   clearBasket: () => set({ basket: [] }),
   setBasketOpen: (basketOpen) => set({ basketOpen }),
-  addNativeCleanupNode: (nodeId) =>
-    set((state) =>
-      state.nativeCleanupNodeIds.includes(nodeId)
-        ? state
-        : { nativeCleanupNodeIds: [...state.nativeCleanupNodeIds, nodeId].slice(0, 512) },
-    ),
+  addNativeCleanupNode: (nodeId, snapshot) =>
+    set((state) => {
+      const nextSnapshots = snapshot
+        ? { ...state.nativeCleanupSnapshots, [nodeId]: snapshot }
+        : state.nativeCleanupSnapshots;
+      if (state.nativeCleanupNodeIds.includes(nodeId)) {
+        return snapshot ? { nativeCleanupSnapshots: nextSnapshots } : state;
+      }
+      const nextIds = [...state.nativeCleanupNodeIds, nodeId].slice(0, 512);
+      return {
+        nativeCleanupNodeIds: nextIds,
+        nativeCleanupSnapshots: nextSnapshots,
+      };
+    }),
   removeNativeCleanupNode: (nodeId) =>
-    set((state) => ({
-      nativeCleanupNodeIds: state.nativeCleanupNodeIds.filter((existing) => existing !== nodeId),
-    })),
-  clearNativeCleanupNodes: () => set({ nativeCleanupNodeIds: [] }),
+    set((state) => {
+      const nextSnapshots = { ...state.nativeCleanupSnapshots };
+      delete nextSnapshots[nodeId];
+      return {
+        nativeCleanupNodeIds: state.nativeCleanupNodeIds.filter((existing) => existing !== nodeId),
+        nativeCleanupSnapshots: nextSnapshots,
+      };
+    }),
+  clearNativeCleanupNodes: () => set({ nativeCleanupNodeIds: [], nativeCleanupSnapshots: {} }),
   setNativeCleanupOpen: (nativeCleanupOpen) => set({ nativeCleanupOpen }),
   beginScanSimulation: () => set({ scanning: true, scanProgress: 0, dataSource: "synthetic" }),
   setScanProgress: (scanProgress) => set({ scanProgress }),
@@ -399,6 +414,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       basket: [],
       basketOpen: false,
       nativeCleanupNodeIds: [],
+      nativeCleanupSnapshots: {},
       nativeCleanupOpen: false,
       searchQuery: "",
       sizeMetric: "logical",

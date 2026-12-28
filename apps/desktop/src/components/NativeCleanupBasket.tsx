@@ -1,26 +1,35 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { FileNode } from "@slothspace/shared-types";
 import { findNode } from "@slothspace/treemap-engine";
-import { BasketIcon, CheckIcon, CloseIcon, ExternalIcon, ShieldIcon } from "./Icons";
+import { BasketIcon, CheckIcon, CloseIcon, ExternalIcon, RefreshIcon, ShieldIcon } from "./Icons";
 import {
   cancelCleanupExecution,
   confirmCleanupPlan,
   createCleanupDraft,
+  dismissCleanupDraftProposal,
   executeCleanupPlan,
+  importCleanupDraftProposal,
+  listCleanupDraftInbox,
   openCleanupItemLocation,
   previewCleanupPlan,
   reviseCleanupPlan,
+  subscribeCleanupProgress,
   type CleanupConfirmationDto,
+  type CleanupDraftProposalDto,
   type CleanupExecutionDto,
-  type CleanupPlanItemDto,
+  type CleanupItemExecutionStatus,
   type CleanupPlanDto,
+  type CleanupPlanItemDto,
   type CleanupPreviewDto,
+  type ImportCleanupDraftResponseDto,
 } from "../lib/cleanupClient";
+import { createScanAttemptId, rescanCurrentRoot } from "../lib/scanClient";
 import { formatDecimalBytes, formatSignedDecimalBytes } from "../lib/format";
 import { currentRoot, useAppStore } from "../store/appStore";
 import { useI18n } from "../lib/i18n";
 
-const errorText = (error: unknown, fallback = "清理服务暂时不可用；未执行任何文件操作。") =>
+const errorText = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
 type BasketFilter = "all" | "ready" | "blocked" | "high";
@@ -32,34 +41,81 @@ const riskRank = (risk: string) =>
 const itemName = (item: CleanupPlanItemDto) =>
   item.displayPath.split(/\\/).at(-1) || item.displayPath;
 
+const fallbackSelectedNode = (nodeId: string): FileNode => ({
+  id: nodeId,
+  parentId: "unknown",
+  name: `#${nodeId}`,
+  path: `#${nodeId}`,
+  kind: "file",
+  logicalSize: 0,
+  allocatedSize: null,
+  fileCount: 0,
+  directoryCount: 0,
+  modifiedAt: null,
+  category: "unknown",
+  risk: "high",
+  scanState: "complete",
+});
+
 export function NativeCleanupBasket() {
   const reduced = useReducedMotion();
   const state = useAppStore();
   const t = useI18n(state.locale);
+  const c = t.cleanup;
   const [plan, setPlan] = useState<CleanupPlanDto | null>(null);
   const [preview, setPreview] = useState<CleanupPreviewDto | null>(null);
   const [confirmation, setConfirmation] = useState<CleanupConfirmationDto | null>(null);
   const [execution, setExecution] = useState<CleanupExecutionDto | null>(null);
   const [reviewed, setReviewed] = useState(false);
-  const [busy, setBusy] = useState<"preview" | "confirm" | "execute" | "retry" | null>(null);
+  const [busy, setBusy] = useState<"preview" | "confirm" | "execute" | "retry" | "import" | null>(
+    null,
+  );
   const [message, setMessage] = useState<string | null>(null);
   const [filter, setFilter] = useState<BasketFilter>("all");
   const [sort, setSort] = useState<BasketSort>("risk");
   const [expandedItemIds, setExpandedItemIds] = useState<Set<string>>(() => new Set());
   const [openingItemId, setOpeningItemId] = useState<string | null>(null);
+  const [liveProgress, setLiveProgress] = useState<Record<string, CleanupItemExecutionStatus>>({});
+  const [draftInbox, setDraftInbox] = useState<CleanupDraftProposalDto[]>([]);
+  const [importedDraft, setImportedDraft] = useState<ImportCleanupDraftResponseDto | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
   const root = currentRoot(state);
   const taskId = state.realScan.taskId;
+  const activeNodeMap = state.realScan.projectedRoot
+    ? state.realScan.projectedNodeMap
+    : state.realScan.livePreviewNodeMap;
+
+  // 在 Rust 紧凑索引模式下，搜索结果或已切走的分页节点可能不在当前 projectedRoot 中；
+  // 依次从活跃索引 Map、搜索缓存、加入篮子时留存的展示快照与树中解析，绝不静默丢失已选 nodeId。
   const selectedNodes = useMemo(
     () =>
-      state.nativeCleanupNodeIds.flatMap((nodeId) => {
-        const node = findNode(root, nodeId);
-        return node ? [node] : [];
-      }),
-    [root, state.nativeCleanupNodeIds],
+      state.nativeCleanupNodeIds.map(
+        (nodeId) =>
+          activeNodeMap?.get(nodeId) ??
+          state.realScan.indexedSearchNodes.get(nodeId) ??
+          state.nativeCleanupSnapshots[nodeId] ??
+          findNode(root, nodeId) ??
+          fallbackSelectedNode(nodeId),
+      ),
+    [
+      activeNodeMap,
+      root,
+      state.nativeCleanupNodeIds,
+      state.nativeCleanupSnapshots,
+      state.realScan.indexedSearchNodes,
+    ],
   );
+
+  const agentNoteByNodeId = useMemo(() => {
+    const map = new Map<string, { reason: string; evidenceTags: string[] }>();
+    if (!importedDraft) return map;
+    for (const note of importedDraft.itemNotes) {
+      map.set(note.nodeId, { reason: note.reason, evidenceTags: note.evidenceTags });
+    }
+    return map;
+  }, [importedDraft]);
 
   useEffect(() => {
     setPlan(null);
@@ -69,7 +125,41 @@ export function NativeCleanupBasket() {
     setReviewed(false);
     setMessage(null);
     setExpandedItemIds(new Set());
+    setLiveProgress({});
+    setImportedDraft(null);
   }, [state.nativeCleanupNodeIds]);
+
+  useEffect(() => {
+    if (!state.nativeCleanupOpen || confirmation || execution) return;
+    let active = true;
+    void listCleanupDraftInbox()
+      .then((drafts) => {
+        if (active) setDraftInbox(drafts);
+      })
+      .catch(() => {
+        if (active) setDraftInbox([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [state.nativeCleanupOpen, confirmation, execution]);
+
+  useEffect(() => {
+    if (!confirmation || busy !== "execute") return;
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    void subscribeCleanupProgress((event) => {
+      if (cancelled || event.planId !== confirmation.plan.planId) return;
+      setLiveProgress((current) => ({ ...current, [event.itemId]: event.status }));
+    }).then((fn) => {
+      if (cancelled) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [busy, confirmation]);
 
   const previewItems = useMemo(() => {
     if (!preview) return [];
@@ -112,6 +202,21 @@ export function NativeCleanupBasket() {
     !execution.rescanRequired,
   );
 
+  const liveProgressStats = useMemo(() => {
+    const total = preview?.executableItemCount ?? confirmation?.plan.items.length ?? 0;
+    const finishedStatuses = new Set<CleanupItemExecutionStatus>([
+      "succeeded",
+      "skipped",
+      "failed",
+      "cancelled",
+      "unknown",
+    ]);
+    const done = Object.values(liveProgress).filter((status) =>
+      finishedStatuses.has(status),
+    ).length;
+    return { done, total };
+  }, [confirmation?.plan.items.length, liveProgress, preview?.executableItemCount]);
+
   useEffect(() => {
     const wasOpen = wasOpenRef.current;
     if (state.nativeCleanupOpen && !wasOpen) {
@@ -133,6 +238,7 @@ export function NativeCleanupBasket() {
     if (!taskId || !selectedNodes.length) return;
     setBusy("preview");
     setMessage(null);
+    setImportedDraft(null);
     try {
       const draft = await createCleanupDraft(
         taskId,
@@ -141,9 +247,40 @@ export function NativeCleanupBasket() {
       setPlan(draft);
       setPreview(await previewCleanupPlan(draft));
     } catch (error) {
-      setMessage(errorText(error));
+      setMessage(errorText(error, c.fallbackError));
     } finally {
       setBusy(null);
+    }
+  };
+
+  const importExternalDraft = async (draftId: string) => {
+    setBusy("import");
+    setMessage(null);
+    try {
+      const imported = await importCleanupDraftProposal(draftId);
+      const nextPreview = await previewCleanupPlan(imported.plan);
+      setImportedDraft(imported);
+      setPlan(imported.plan);
+      setPreview(nextPreview);
+      setConfirmation(null);
+      setExecution(null);
+      setReviewed(false);
+      setExpandedItemIds(new Set());
+      setDraftInbox((current) => current.filter((item) => item.draftId !== draftId));
+    } catch (error) {
+      setMessage(errorText(error, c.fallbackError));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const dismissExternalDraft = async (draftId: string) => {
+    setMessage(null);
+    try {
+      await dismissCleanupDraftProposal(draftId);
+      setDraftInbox((current) => current.filter((item) => item.draftId !== draftId));
+    } catch (error) {
+      setMessage(errorText(error, c.fallbackError));
     }
   };
 
@@ -161,7 +298,7 @@ export function NativeCleanupBasket() {
       setPreview(await previewCleanupPlan(revised));
       setReviewed(false);
     } catch (error) {
-      setMessage(errorText(error));
+      setMessage(errorText(error, c.fallbackError));
     } finally {
       setBusy(null);
     }
@@ -174,7 +311,7 @@ export function NativeCleanupBasket() {
     try {
       setConfirmation(await confirmCleanupPlan(preview));
     } catch (error) {
-      setMessage(errorText(error));
+      setMessage(errorText(error, c.fallbackError));
     } finally {
       setBusy(null);
     }
@@ -184,10 +321,11 @@ export function NativeCleanupBasket() {
     if (!confirmation) return;
     setBusy("execute");
     setMessage(null);
+    setLiveProgress({});
     try {
       setExecution(await executeCleanupPlan(confirmation));
     } catch (error) {
-      setMessage(errorText(error));
+      setMessage(errorText(error, c.fallbackError));
     } finally {
       setBusy(null);
     }
@@ -197,9 +335,9 @@ export function NativeCleanupBasket() {
     if (!confirmation) return;
     try {
       await cancelCleanupExecution(confirmation.plan.planId);
-      setMessage("已请求停止尚未开始的项目；正在执行的 Shell 操作会先返回结果。");
+      setMessage(c.cancelRequestedMessage);
     } catch (error) {
-      setMessage(errorText(error));
+      setMessage(errorText(error, c.fallbackError));
     }
   };
 
@@ -209,7 +347,7 @@ export function NativeCleanupBasket() {
     try {
       await openCleanupItemLocation(planId, itemId);
     } catch (error) {
-      setMessage(errorText(error));
+      setMessage(errorText(error, c.fallbackError));
     } finally {
       setOpeningItemId(null);
     }
@@ -218,11 +356,11 @@ export function NativeCleanupBasket() {
   const copyDisplayPath = async (path: string) => {
     setMessage(null);
     try {
-      if (!navigator.clipboard?.writeText) throw new Error("系统剪贴板暂时不可用。");
+      if (!navigator.clipboard?.writeText) throw new Error(c.clipboardUnavailable);
       await navigator.clipboard.writeText(path);
-      setMessage("已复制展示路径；复制不会授权任何文件操作。");
+      setMessage(c.copiedDisplayPathMessage);
     } catch (error) {
-      setMessage(errorText(error));
+      setMessage(errorText(error, c.fallbackError));
     }
   };
 
@@ -239,15 +377,46 @@ export function NativeCleanupBasket() {
       setExecution(null);
       setReviewed(false);
       setExpandedItemIds(new Set());
-      setMessage(
-        `已为 ${retryableNodeIds.length} 个未完成项目建立新计划；成功和待核对项目没有加入。`,
-      );
+      setMessage(c.retryCreatedMessage(retryableNodeIds.length));
     } catch (error) {
-      setMessage(errorText(error));
+      setMessage(errorText(error, c.fallbackError));
     } finally {
       setBusy(null);
     }
   };
+
+  const triggerManualRescan = async () => {
+    const current = useAppStore.getState();
+    const activeTaskId = current.realScan.taskId;
+    if (!activeTaskId || current.realScan.status !== "completed") {
+      close();
+      current.goHome();
+      return;
+    }
+    const attemptId = createScanAttemptId();
+    if (!current.beginRealScan("starting", attemptId)) return;
+    try {
+      const response = await rescanCurrentRoot(activeTaskId, attemptId);
+      useAppStore
+        .getState()
+        .bindRealTask(attemptId, response.taskId, response.rootLabel, response.rootLabelEscaped);
+    } catch {
+      useAppStore
+        .getState()
+        .failRealScanStart(
+          attemptId,
+          state.locale === "zh"
+            ? "无法核实原扫描范围，请返回启动页重新选择文件夹。"
+            : "The previous scan range could not be verified. Return to Start and choose a folder.",
+        );
+    }
+  };
+
+  const hasDescendantBlocker = Boolean(
+    preview?.issues.some(
+      (issue) => issue.code === "reparse-descendant" || issue.code === "incomplete-descendant",
+    ),
+  );
 
   return (
     <AnimatePresence>
@@ -255,7 +424,7 @@ export function NativeCleanupBasket() {
         <>
           <motion.button
             className="drawer-backdrop"
-            aria-label="关闭清理篮子"
+            aria-label={c.closeBackdropAria}
             type="button"
             onClick={close}
             initial={{ opacity: 0 }}
@@ -268,7 +437,7 @@ export function NativeCleanupBasket() {
             data-testid="native-cleanup-basket"
             role="dialog"
             aria-modal="true"
-            aria-label="Cleanup Basket 安全预演"
+            aria-label={c.drawerAriaLabel}
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
@@ -277,34 +446,78 @@ export function NativeCleanupBasket() {
             <header className="basket-header">
               <div>
                 <h2>
-                  {execution ? "回收结果" : confirmation ? "准备移入回收站" : "先预演，再决定"}
+                  {execution ? c.headingResult : confirmation ? c.headingLocked : c.headingDraft}
                 </h2>
-                <p className="dialog-context">Cleanup Basket · Local only</p>
+                <p className="dialog-context">{c.contextBadge}</p>
               </div>
               <button
                 ref={closeButtonRef}
                 className="icon-button"
                 type="button"
                 onClick={close}
-                aria-label="关闭"
+                aria-label={t.close}
               >
                 <CloseIcon />
               </button>
             </header>
 
             <div className="basket-summary native-basket-summary">
-              <span>{preview ? "本次预演" : "已选择"}</span>
+              <span>{preview ? c.summaryPreviewLabel : c.summarySelectedLabel}</span>
               <strong>
-                {preview ? `${preview.executableItemCount} 项可执行` : `${selectedNodes.length} 项`}
+                {preview
+                  ? c.summaryExecutableCount(preview.executableItemCount)
+                  : c.summarySelectedCount(selectedNodes.length)}
               </strong>
               <p>
                 {preview?.estimatedSourceRemovalBytes
-                  ? `预计从当前卷移出 ${formatDecimalBytes(preview.estimatedSourceRemovalBytes)}。`
-                  : "大小与可执行性只由本地 Rust 安全服务在预演时决定。"}
+                  ? c.summaryEstimatedMove(
+                      formatDecimalBytes(preview.estimatedSourceRemovalBytes, state.locale),
+                    )
+                  : c.summaryRustAuthorityNote}
               </p>
             </div>
 
             <div className="basket-scroll native-basket-scroll">
+              {!plan && !execution && draftInbox.length > 0 && (
+                <section className="native-draft-inbox" aria-label={c.draftInboxTitle}>
+                  <div className="native-draft-inbox-head">
+                    <strong>{c.draftInboxTitle}</strong>
+                    <span className="native-draft-badge">{c.draftInboxBadge}</span>
+                  </div>
+                  <p className="native-draft-hint">{c.draftInboxHint}</p>
+                  {draftInbox.map((entry) => (
+                    <article className="native-draft-card" key={entry.draftId}>
+                      <div className="native-draft-card-head">
+                        <h3>{entry.title}</h3>
+                        <small>
+                          {entry.sourceAgent} · {c.summarySelectedCount(entry.itemCount)}
+                        </small>
+                      </div>
+                      {entry.summary && <p>{entry.summary}</p>}
+                      <small className="native-draft-root">{entry.rootDisplayLabel}</small>
+                      <div className="native-draft-actions">
+                        <button
+                          type="button"
+                          className="primary-button"
+                          disabled={busy !== null}
+                          onClick={() => void importExternalDraft(entry.draftId)}
+                        >
+                          {busy === "import" ? c.draftImportingButton : c.draftImportButton}
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          disabled={busy !== null}
+                          onClick={() => void dismissExternalDraft(entry.draftId)}
+                        >
+                          {c.draftDismissButton}
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </section>
+              )}
+
               {!plan &&
                 !execution &&
                 selectedNodes.map((node, index) => (
@@ -312,11 +525,11 @@ export function NativeCleanupBasket() {
                     <div className="basket-index">{String(index + 1).padStart(2, "0")}</div>
                     <div className="basket-item-copy">
                       <div>
-                        <span>待服务端预演</span>
+                        <span>{c.pendingPreviewTag}</span>
                         <strong>
                           {node.logicalSizeExact
-                            ? formatDecimalBytes(node.logicalSizeExact)
-                            : "大小待核对"}
+                            ? formatDecimalBytes(node.logicalSizeExact, state.locale)
+                            : c.sizePendingCheck}
                         </strong>
                       </div>
                       <h3>{node.name}</h3>
@@ -326,7 +539,7 @@ export function NativeCleanupBasket() {
                       className="plain-icon basket-remove"
                       type="button"
                       onClick={() => state.removeNativeCleanupNode(node.id)}
-                      aria-label={`移除 ${node.name}`}
+                      aria-label={c.removeItemAria(node.name)}
                     >
                       <CloseIcon size={15} />
                     </button>
@@ -335,41 +548,59 @@ export function NativeCleanupBasket() {
 
               {preview && !execution && (
                 <>
-                  <div className="native-basket-tools" aria-label="篮子查看选项">
+                  {importedDraft && (
+                    <div className="native-agent-banner" role="note">
+                      <ShieldIcon size={15} />
+                      <div>
+                        <strong>
+                          {c.draftOriginBanner(importedDraft.sourceAgent, importedDraft.title)}
+                        </strong>
+                        {importedDraft.skippedItems.length > 0 && (
+                          <small>{c.draftSkippedSummary(importedDraft.skippedItems.length)}</small>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  <div className="native-basket-tools" aria-label={c.toolsAria}>
                     <label>
-                      <span>筛选</span>
+                      <span>{c.filterLabel}</span>
                       <select
-                        aria-label="按风险和状态筛选"
+                        aria-label={c.filterAria}
                         value={filter}
                         onChange={(event) => setFilter(event.currentTarget.value as BasketFilter)}
                       >
-                        <option value="all">全部 · {preview.plan.items.length}</option>
-                        <option value="ready">可执行</option>
-                        <option value="blocked">已阻断</option>
-                        <option value="high">高风险</option>
+                        <option value="all">{c.filterAll(preview.plan.items.length)}</option>
+                        <option value="ready">{c.filterReady}</option>
+                        <option value="blocked">{c.filterBlocked}</option>
+                        <option value="high">{c.filterHigh}</option>
                       </select>
                     </label>
                     <label>
-                      <span>排序</span>
+                      <span>{c.sortLabel}</span>
                       <select
-                        aria-label="篮子排序"
+                        aria-label={c.sortAria}
                         value={sort}
                         onChange={(event) => setSort(event.currentTarget.value as BasketSort)}
                       >
-                        <option value="risk">风险优先</option>
-                        <option value="size">大小优先</option>
-                        <option value="path">路径</option>
+                        <option value="risk">{c.sortRisk}</option>
+                        <option value="size">{c.sortSize}</option>
+                        <option value="path">{c.sortPath}</option>
                       </select>
                     </label>
                     <span aria-live="polite">
-                      显示 {previewItems.length} / {preview.plan.items.length}
+                      {c.showingCount(previewItems.length, preview.plan.items.length)}
                     </span>
                   </div>
+                  {hasDescendantBlocker && (
+                    <p className="native-partial-guidance">{c.partialGuidanceNote}</p>
+                  )}
                   {previewItems.map(({ item, issue }, index) => {
                     const sensitive = item.category === "user-data" || item.category === "unknown";
                     const acknowledgementRelevant =
                       sensitive && (!issue || issue.code === "missing-user-data-acknowledgement");
                     const expanded = expandedItemIds.has(item.id);
+                    const agentNote = agentNoteByNodeId.get(item.nodeId);
+                    const itemLiveStatus = liveProgress[item.id];
                     return (
                       <article
                         className={`basket-item ${issue ? "basket-item-blocked" : ""}`}
@@ -378,13 +609,25 @@ export function NativeCleanupBasket() {
                         <div className="basket-index">{String(index + 1).padStart(2, "0")}</div>
                         <div className="basket-item-copy">
                           <div>
-                            <span>{issue ? "已阻断" : "将移入 Windows 回收站"}</span>
-                            <strong>{formatDecimalBytes(item.logicalBytes)}</strong>
+                            <span>
+                              {itemLiveStatus
+                                ? (t.executionStatuses[itemLiveStatus] ?? itemLiveStatus)
+                                : issue
+                                  ? c.itemStatusBlocked
+                                  : c.itemStatusRecycle}
+                            </span>
+                            <strong>{formatDecimalBytes(item.logicalBytes, state.locale)}</strong>
                           </div>
                           <h3>{itemName(item)}</h3>
                           <p className={expanded ? "path-expanded" : undefined}>
                             {item.displayPath}
                           </p>
+                          {agentNote && (
+                            <small className="native-agent-note">
+                              {c.draftReasonPrefix}
+                              {agentNote.reason}
+                            </small>
+                          )}
                           {issue && <small className="native-preview-issue">{issue.message}</small>}
                           {acknowledgementRelevant && (
                             <label className="native-acknowledgement">
@@ -400,7 +643,7 @@ export function NativeCleanupBasket() {
                                   })
                                 }
                               />
-                              <span>我理解这可能包含用户数据，默认应保留。</span>
+                              <span>{c.userDataAckLabel}</span>
                             </label>
                           )}
                           <div className="native-item-actions">
@@ -416,13 +659,13 @@ export function NativeCleanupBasket() {
                                 })
                               }
                             >
-                              {expanded ? "收起" : "展开"}
+                              {expanded ? c.collapse : c.expand}
                             </button>
                             <button
                               type="button"
                               onClick={() => void copyDisplayPath(item.displayPath)}
                             >
-                              复制路径
+                              {c.copyPath}
                             </button>
                             <button
                               type="button"
@@ -430,27 +673,27 @@ export function NativeCleanupBasket() {
                               onClick={() => void openLocation(preview.plan.planId, item.id)}
                             >
                               <ExternalIcon size={12} />
-                              {openingItemId === item.id ? "正在打开" : "打开位置"}
+                              {openingItemId === item.id ? c.openingLocation : c.openLocation}
                             </button>
                           </div>
                           {expanded && (
                             <dl className="native-item-details">
                               <div>
-                                <dt>分类</dt>
+                                <dt>{c.detailCategory}</dt>
                                 <dd>{item.category}</dd>
                               </div>
                               <div>
-                                <dt>风险</dt>
+                                <dt>{c.detailRisk}</dt>
                                 <dd>{item.risk}</dd>
                               </div>
                               <div>
-                                <dt>实际占用估算</dt>
-                                <dd>{formatDecimalBytes(item.allocatedBytes)}</dd>
+                                <dt>{c.detailAllocatedEstimate}</dt>
+                                <dd>{formatDecimalBytes(item.allocatedBytes, state.locale)}</dd>
                               </div>
                             </dl>
                           )}
                         </div>
-                        <label className="native-select" title="仅调整本次预演，不直接操作文件">
+                        <label className="native-select" title={c.selectItemTitle}>
                           <input
                             type="checkbox"
                             checked={item.selected}
@@ -463,7 +706,7 @@ export function NativeCleanupBasket() {
                               })
                             }
                           />
-                          <span className="sr-only">选择此项目</span>
+                          <span className="sr-only">{c.selectItemSrOnly}</span>
                         </label>
                       </article>
                     );
@@ -471,13 +714,13 @@ export function NativeCleanupBasket() {
                   {!previewItems.length && (
                     <div className="basket-empty native-filter-empty">
                       <ShieldIcon size={24} />
-                      <h3>当前筛选没有项目</h3>
-                      <p>调整筛选不会改变计划，也不会绕过阻断项。</p>
+                      <h3>{c.filterEmptyTitle}</h3>
+                      <p>{c.filterEmptyDesc}</p>
                     </div>
                   )}
                   {!preview.issues.length && (
                     <div className="native-safe-state">
-                      <CheckIcon size={16} /> 已完成路径、身份与 Space Guard 预演。
+                      <CheckIcon size={16} /> {c.safePreviewReady}
                     </div>
                   )}
                 </>
@@ -494,79 +737,81 @@ export function NativeCleanupBasket() {
                   </div>
                   <h3>
                     {execution.plan.status === "completed"
-                      ? "已完成回收站操作"
+                      ? c.resultCompletedTitle
                       : execution.plan.status === "cancelled"
-                        ? "已停止剩余操作"
+                        ? c.resultCancelledTitle
                         : execution.plan.status === "failed"
-                          ? "回收站操作未完成"
+                          ? c.resultFailedTitle
                           : execution.plan.status === "unknown"
-                            ? "操作结果需要重新核对"
-                            : "操作已结束，需要核对"}
+                            ? c.resultUnknownTitle
+                            : c.resultPartialTitle}
                   </h3>
                   <p>
-                    成功 {execution.succeeded} 项，跳过 {execution.skipped} 项，失败{" "}
-                    {execution.failed} 项，取消 {execution.cancelled} 项，待核对 {execution.unknown}{" "}
-                    项。
+                    {c.resultCountsSummary(
+                      execution.succeeded,
+                      execution.skipped,
+                      execution.failed,
+                      execution.cancelled,
+                      execution.unknown,
+                    )}
                   </p>
                   {preview?.estimatedSourceRemovalBytes && (
                     <p>
-                      预演估计从源范围移出 {formatDecimalBytes(preview.estimatedSourceRemovalBytes)}
-                      ；回收站通常仍占用同一卷空间。
+                      {c.resultEstimateNote(
+                        formatDecimalBytes(preview.estimatedSourceRemovalBytes, state.locale),
+                      )}
                     </p>
                   )}
                   {execution.rescan && (
                     <div className="native-measurement-grid">
                       <div>
-                        <span>复扫状态</span>
+                        <span>{c.rescanStatusLabel}</span>
                         <strong>
-                          {execution.rescan.status === "completed" ? "完整" : "不完整"}
+                          {execution.rescan.status === "completed"
+                            ? c.rescanComplete
+                            : c.rescanIncomplete}
                         </strong>
                       </div>
                       <div>
-                        <span>源范围逻辑变化</span>
+                        <span>{c.rescanLogicalDeltaLabel}</span>
                         <strong>
                           {formatSignedDecimalBytes(execution.rescan.logicalChangeBytes)}
                         </strong>
                         <small>
-                          {formatDecimalBytes(execution.rescan.previousLogicalBytes)} →{" "}
-                          {formatDecimalBytes(execution.rescan.logicalBytes)}
+                          {formatDecimalBytes(execution.rescan.previousLogicalBytes, state.locale)}{" "}
+                          → {formatDecimalBytes(execution.rescan.logicalBytes, state.locale)}
                         </small>
                       </div>
                       <div>
-                        <span>源范围实际占用变化</span>
+                        <span>{c.rescanAllocatedDeltaLabel}</span>
                         <strong>
                           {formatSignedDecimalBytes(execution.rescan.allocatedChangeBytes)}
                         </strong>
                         <small>
-                          {formatDecimalBytes(execution.rescan.previousAllocatedBytes)} →{" "}
-                          {formatDecimalBytes(execution.rescan.allocatedBytes)}
+                          {formatDecimalBytes(
+                            execution.rescan.previousAllocatedBytes,
+                            state.locale,
+                          )}{" "}
+                          → {formatDecimalBytes(execution.rescan.allocatedBytes, state.locale)}
                         </small>
                       </div>
                       <div>
-                        <span>卷可用空间变化</span>
+                        <span>{c.rescanVolumeDeltaLabel}</span>
                         <strong>
                           {formatSignedDecimalBytes(execution.rescan.volumeAvailableChangeBytes)}
                         </strong>
-                        <small>正数表示卷可用空间增加；回收站移动通常接近 0。</small>
+                        <small>{c.rescanVolumeDeltaHint}</small>
                       </div>
                     </div>
                   )}
                   {execution.persistenceDegraded && (
-                    <p className="native-preview-issue">审计日志未完整写入；请重新扫描再继续。</p>
+                    <p className="native-preview-issue">{c.auditDegradedWarning}</p>
                   )}
                   <div className="native-rescan-note">
                     <ShieldIcon size={16} />
-                    <span>
-                      {execution.rescan
-                        ? state.locale === "zh"
-                          ? "以上复扫反映当前扫描范围；其他系统活动仍可能影响卷的可用空间。"
-                          : "Rescan reflects current scope; external activity may still affect free space."
-                        : state.locale === "zh"
-                          ? "结果仅表示 Shell 的本次反馈。请重新扫描以确认实际释放空间。"
-                          : "Result represents Shell response. Please rescan to verify actual freed space."}
-                    </span>
+                    <span>{execution.rescan ? c.rescanNoteMeasured : c.rescanNoteUnverified}</span>
                   </div>
-                  <div className="native-result-list" aria-label="逐项回收结果">
+                  <div className="native-result-list" aria-label={c.resultListAria}>
                     {execution.items.map((result, index) => {
                       const item = execution.plan.items.find(
                         (candidate) => candidate.id === result.itemId,
@@ -586,7 +831,7 @@ export function NativeCleanupBasket() {
                             type="button"
                             onClick={() => void copyDisplayPath(item.displayPath)}
                           >
-                            {state.locale === "zh" ? "复制路径" : "Copy Path"}
+                            {c.copyPath}
                           </button>
                           {result.status !== "succeeded" && (
                             <button
@@ -594,7 +839,7 @@ export function NativeCleanupBasket() {
                               disabled={openingItemId === item.id}
                               onClick={() => void openLocation(execution.plan.planId, item.id)}
                             >
-                              {state.locale === "zh" ? "打开位置" : "Open Location"}
+                              {c.openLocation}
                             </button>
                           )}
                         </article>
@@ -604,11 +849,11 @@ export function NativeCleanupBasket() {
                 </section>
               )}
 
-              {!selectedNodes.length && !plan && (
+              {!selectedNodes.length && !plan && !draftInbox.length && (
                 <div className="basket-empty">
                   <BasketIcon size={26} />
-                  <h3>还没有选择项目</h3>
-                  <p>从真实 Space Map 中选择内容；服务端会逐项决定能否预演。</p>
+                  <h3>{c.emptyTitle}</h3>
+                  <p>{c.emptyDesc}</p>
                 </div>
               )}
               {message && <p className="native-preview-issue native-service-message">{message}</p>}
@@ -617,7 +862,7 @@ export function NativeCleanupBasket() {
             <footer className="basket-footer native-basket-footer">
               <div className="safe-note">
                 <ShieldIcon size={15} />
-                <span>只会使用 Windows 回收站；不会永久删除，也不会卸载应用。</span>
+                <span>{c.footerSafeNote}</span>
               </div>
               {!preview && !execution && (
                 <div>
@@ -627,7 +872,7 @@ export function NativeCleanupBasket() {
                     onClick={state.clearNativeCleanupNodes}
                     disabled={!selectedNodes.length || busy !== null}
                   >
-                    清空
+                    {c.clearButton}
                   </button>
                   <button
                     className="primary-button"
@@ -635,7 +880,7 @@ export function NativeCleanupBasket() {
                     disabled={!taskId || !selectedNodes.length || busy !== null}
                     onClick={() => void startPreview()}
                   >
-                    {busy === "preview" ? "正在预演…" : "检查预演"}
+                    {busy === "preview" ? c.checkingPreview : c.checkPreviewButton}
                   </button>
                 </div>
               )}
@@ -648,7 +893,7 @@ export function NativeCleanupBasket() {
                       disabled={!preview.isConfirmable || busy !== null}
                       onChange={(event) => setReviewed(event.currentTarget.checked)}
                     />
-                    <span>我已核对每项影响，并理解它们将移入 Windows 回收站。</span>
+                    <span>{c.confirmCheckboxLabel}</span>
                   </label>
                   <button
                     className="primary-button"
@@ -656,20 +901,33 @@ export function NativeCleanupBasket() {
                     disabled={!preview.isConfirmable || !reviewed || busy !== null}
                     onClick={() => void confirm()}
                   >
-                    {busy === "confirm" ? "正在确认…" : "锁定此计划"}
+                    {busy === "confirm" ? c.confirmingButton : c.lockPlanButton}
                   </button>
                 </div>
               )}
               {confirmation && !execution && (
                 <div className="native-final-controls">
-                  <span>计划已锁定；执行前仍会重新核对对象。</span>
+                  <span>{c.lockedNote}</span>
+                  {busy === "execute" && liveProgressStats.total > 0 && (
+                    <div className="native-progress-strip" role="status" aria-live="polite">
+                      <span
+                        className="native-progress-fill"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round((liveProgressStats.done / liveProgressStats.total) * 100),
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  )}
                   {busy === "execute" && (
                     <button
                       className="secondary-button"
                       type="button"
                       onClick={() => void cancelRemaining()}
                     >
-                      停止剩余项目
+                      {c.stopRemainingButton}
                     </button>
                   )}
                   <button
@@ -678,36 +936,44 @@ export function NativeCleanupBasket() {
                     disabled={busy !== null}
                     onClick={() => void execute()}
                   >
-                    {busy === "execute" ? "正在移入回收站…" : "移入 Windows 回收站"}
+                    {busy === "execute"
+                      ? liveProgressStats.total > 0 && liveProgressStats.done > 0
+                        ? c.movingProgress(liveProgressStats.done, liveProgressStats.total)
+                        : c.movingToRecycle
+                      : c.moveToRecycleButton}
                   </button>
                 </div>
               )}
               {execution && (
                 <div className="native-result-actions">
                   {retryableNodeIds.length > 0 && !retryIsSafe && (
-                    <small className="native-retry-note">
-                      当前结果或审计仍需核对。重新扫描后再建立新计划，避免重复处理未知项目。
-                    </small>
+                    <small className="native-retry-note">{c.retryBlockedNote}</small>
                   )}
                   {retryableNodeIds.length > 0 && (
                     <button
                       className="secondary-button"
                       type="button"
                       disabled={!retryIsSafe || busy !== null}
-                      title={
-                        retryIsSafe
-                          ? "只把失败、跳过和未开始项目加入全新的预演"
-                          : "存在待核对、审计或复扫问题；请先重新扫描"
-                      }
+                      title={retryIsSafe ? c.retrySafeTitle : c.retryUnsafeTitle}
                       onClick={() => void retryUnfinished()}
                     >
                       {busy === "retry"
-                        ? "正在建立新计划…"
-                        : `为 ${retryableNodeIds.length} 项重新预演`}
+                        ? c.rebuildingDraft
+                        : c.retryUnfinishedButton(retryableNodeIds.length)}
+                    </button>
+                  )}
+                  {execution.succeeded > 0 && (
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      onClick={() => void triggerManualRescan()}
+                    >
+                      <RefreshIcon size={14} />
+                      {c.rescanNowButton}
                     </button>
                   )}
                   <button className="primary-button" type="button" onClick={close}>
-                    返回 Space Map
+                    {c.returnToSpaceMap}
                   </button>
                 </div>
               )}

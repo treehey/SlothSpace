@@ -323,11 +323,20 @@ dependencies = [
 
 [[package]]
 name = "cleanup-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fs-model",
  "ownership-engine",
  "rule-engine",
+]
+
+[[package]]
+name = "cleanup-proposal"
+version = "0.2.0"
+dependencies = [
+ "fs-model",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -818,7 +827,7 @@ dependencies = [
 
 [[package]]
 name = "fs-model"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "futures-channel"
@@ -2032,7 +2041,7 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 
 [[package]]
 name = "ownership-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fs-model",
 ]
@@ -2443,7 +2452,7 @@ dependencies = [
 
 [[package]]
 name = "rule-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "schemars 0.8.22",
  "serde",
@@ -2483,10 +2492,18 @@ dependencies = [
 
 [[package]]
 name = "scan-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "crossbeam-channel",
  "fs-model",
+]
+
+[[package]]
+name = "scan-index"
+version = "0.2.0"
+dependencies = [
+ "fs-model",
+ "serde",
 ]
 
 [[package]]
@@ -2567,7 +2584,7 @@ dependencies = [
 
 [[package]]
 name = "semantic-validation"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fs-model",
  "ownership-engine",
@@ -2780,19 +2797,35 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "slothspace-desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cleanup-engine",
+ "cleanup-proposal",
  "fs-model",
  "ownership-engine",
  "rule-engine",
  "scan-core",
+ "scan-index",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
  "time",
+ "windows-integration",
+]
+
+[[package]]
+name = "slothspace-mcp"
+version = "0.2.0"
+dependencies = [
+ "cleanup-proposal",
+ "fs-model",
+ "ownership-engine",
+ "scan-core",
+ "scan-index",
+ "serde",
+ "serde_json",
  "windows-integration",
 ]
 
@@ -2804,7 +2837,7 @@ checksum = "8ed6a63f02c8539c91a8685a86f4099661ba3da017932f6ebbea6de3f0fa7c90"
 
 [[package]]
 name = "snapshot-store"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fs-model",
 ]
@@ -4101,7 +4134,7 @@ dependencies = [
 
 [[package]]
 name = "windows-integration"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cleanup-engine",
  "fs-model",

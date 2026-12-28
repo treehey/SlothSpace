@@ -1,11 +1,14 @@
 [workspace]
 members = [
   "apps/desktop/src-tauri",
+  "apps/mcp-server",
   "crates/cleanup-engine",
+  "crates/cleanup-proposal",
   "crates/fs-model",
   "crates/ownership-engine",
   "crates/rule-engine",
   "crates/scan-core",
+  "crates/scan-index",
   "crates/semantic-validation",
   "crates/snapshot-store",
   "crates/windows-integration",
@@ -13,7 +16,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 # Tauri 2.11's current Windows dependency graph declares Rust 1.88 as its MSRV.
 # Keep the repository contract honest instead of compiling a 1.80 manifest only on newer Rust.

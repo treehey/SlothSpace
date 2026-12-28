@@ -71,18 +71,18 @@ export function DetailsPanel({
     node.category === "application" ||
     node.category === "cache" ||
     node.category === "system";
-  const nativeBlockReason =
-    node.parentId === null
-      ? "当前扫描根不能作为清理目标。请展开并选择具体文件或子目录。"
-      : node.kind === "link"
-        ? "重解析点不会进入 M3 清理预演。"
-        : node.scanState !== "complete"
-          ? "此项目未被完整观察；请重新扫描后再检查。"
-          : nativeBlocked
-            ? "此内容类型不属于 M3 的普通回收站操作范围。"
-            : "不会立即操作文件；下一步必须在 Cleanup Basket 中查看服务端预演。";
   const locale = useAppStore((state) => state.locale);
   const t = useI18n(locale);
+  const nativeBlockReason =
+    node.parentId === null
+      ? t.cleanup.blockRootReason
+      : node.kind === "link"
+        ? t.cleanup.blockLinkReason
+        : node.scanState !== "complete"
+          ? t.cleanup.blockIncompleteReason
+          : nativeBlocked
+            ? t.cleanup.blockUnsupportedReason
+            : t.cleanup.readyToPreviewHint;
   const score = confidence(node);
   const primary = node.category === "application" ? "预演官方卸载" : t.addToBasket;
   const [copied, setCopied] = useState(false);
@@ -136,9 +136,7 @@ export function DetailsPanel({
               ? "只读分析"
               : "Read-only analysis"
             : nativeCleanup
-              ? locale === "zh"
-                ? "M3 安全预演"
-                : "M3 Safety Preview"
+              ? t.cleanup.safetyPreviewPill
               : locale === "zh"
                 ? "合成预演"
                 : "Sample Preview"}
@@ -317,9 +315,7 @@ export function DetailsPanel({
               {readOnly
                 ? t.readOnlyCardTitle
                 : nativeCleanup
-                  ? locale === "zh"
-                    ? "服务端安全预演"
-                    : "Server-side Safety Preview"
+                  ? t.cleanup.serverPreviewTitle
                   : blocked
                     ? t.spaceGuardActive
                     : locale === "zh"
@@ -331,9 +327,7 @@ export function DetailsPanel({
                 ? (t.readOnlyExplanations[node.sourceScanState ?? "default"] ??
                   t.readOnlyExplanations.default)
                 : nativeCleanup
-                  ? locale === "zh"
-                    ? "加入篮子只会发送节点标识。Rust 会在预演和执行前重新核对路径、对象身份与系统保护规则。"
-                    : "Adding to basket sends node identifiers only. Rust re-verifies path, identity, and system guard rules."
+                  ? t.cleanup.serverPreviewDesc
                   : node.scanState === "link-skipped"
                     ? locale === "zh"
                       ? "该目录是链接，未继续扫描目标。"
@@ -354,6 +348,7 @@ export function DetailsPanel({
         </div>
       ) : nativeCleanup ? (
         <div className="details-actions">
+          <RevealScannedItemButton node={node} />
           <small>{nativeBlockReason}</small>
           <button
             type="button"
@@ -363,16 +358,10 @@ export function DetailsPanel({
           >
             <BasketIcon size={16} />
             {inBasket
-              ? locale === "zh"
-                ? "已加入本次预演"
-                : "In Preview"
+              ? t.cleanup.inPreviewButton
               : nativeBlocked
-                ? locale === "zh"
-                  ? "不可加入预演"
-                  : "Blocked"
-                : locale === "zh"
-                  ? "加入安全预演"
-                  : "Add to Preview"}
+                ? t.cleanup.blockedButton
+                : t.cleanup.addToPreviewButton}
           </button>
         </div>
       ) : (

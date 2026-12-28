@@ -13,8 +13,8 @@
     "licenseFile": "../../../LICENSE",
     "publisher": "SlothSpace contributors",
     "copyright": "MIT License",
-    "shortDescription": "SlothSpace 0.1.0 Preview — read-only Windows storage analysis",
-    "longDescription": "See where your storage went. This Preview only reads file-system metadata and never moves, deletes or uninstalls files.",
+    "shortDescription": "SlothSpace 0.2.0 Preview — Windows storage visualization & safe Recycle Bin cleanup",
+    "longDescription": "See where your storage went, and reclaim it safely. Visualizes Windows storage with preview-first Cleanup Basket (Windows Recycle Bin only; no permanent delete) and optional local zero-write stdio MCP support.",
     "windows": {
       "webviewInstallMode": { "type": "skip" },
       "nsis": {

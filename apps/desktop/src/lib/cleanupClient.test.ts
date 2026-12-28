@@ -1,6 +1,7 @@
 const tauriMocks = vi.hoisted(() => ({
   invoke: vi.fn<typeof import("@tauri-apps/api/core").invoke>(),
   isTauri: vi.fn<typeof import("@tauri-apps/api/core").isTauri>(),
+  listen: vi.fn<typeof import("@tauri-apps/api/event").listen>(),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -8,9 +9,16 @@ vi.mock("@tauri-apps/api/core", () => ({
   isTauri: tauriMocks.isTauri,
 }));
 
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: tauriMocks.listen,
+}));
+
 import {
   createCleanupDraft,
+  dismissCleanupDraftProposal,
   executeCleanupPlan,
+  importCleanupDraftProposal,
+  listCleanupDraftInbox,
   openCleanupItemLocation,
   previewCleanupPlan,
   reviseCleanupPlan,
@@ -147,6 +155,32 @@ describe("Cleanup Basket IPC boundary", () => {
       items: [{ itemId: "item-0000", status: "assumed-success" }],
     });
     await expect(executeCleanupPlan(confirmation)).rejects.toThrow("无法验证的数据");
+  });
+
+  it("validates external draft inbox proposals strictly and rejects path-like draft IDs", async () => {
+    tauriMocks.invoke.mockResolvedValueOnce([
+      {
+        draftId: "mcp-draft-001",
+        sourceAgent: "codex-local",
+        createdAtUnixMs: "1766000000000",
+        rootDisplayLabel: "D:\\Fixture",
+        title: "Clean temp",
+        summary: "Temp files",
+        status: "pending-user-review",
+        itemCount: 1,
+        items: [
+          {
+            proposedItemId: "p1",
+            targetPath: "D:\\Fixture\\temp.log",
+            reason: "Old log",
+            evidenceTags: ["log"],
+          },
+        ],
+      },
+    ]);
+    await expect(listCleanupDraftInbox()).resolves.toHaveLength(1);
+    await expect(importCleanupDraftProposal("..\\bad")).rejects.toThrow("标识无效");
+    await expect(dismissCleanupDraftProposal("C:\\bad")).rejects.toThrow("标识无效");
   });
 });
 import { beforeEach, describe, expect, it, vi } from "vitest";

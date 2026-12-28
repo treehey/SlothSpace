@@ -1,0 +1,19 @@
+[package]
+name = "cleanup-proposal"
+description = "Declarative, non-executing Draft-only cleanup proposal schema and bounded local inbox (ADR-009)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+fs-model = { path = "../fs-model" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints]
+workspace = true

@@ -15,6 +15,9 @@ use cleanup_engine::{
     CleanupPlanId, CleanupPlanItem, CleanupPlanItemId, CleanupPlanPreview, CleanupPlanStatus,
     CleanupPlanner, PlanError, PlanRevision, ProtectionPolicy, ValidatedRecycleOperation,
 };
+use cleanup_proposal::{
+    CleanupDraftProposalStatus, CleanupDraftProposalV1, DraftInboxError, LocalDraftInbox,
+};
 use fs_model::{FileCategory, FileIdentity, NodeType, ScanState};
 use scan_core::{
     CancellationToken, ScanEngine, ScanLimits, ScanRequest, ScanTerminalStatus, Scanner,
@@ -28,12 +31,18 @@ use windows_integration::{
 
 use crate::scan_service::{CommandError, ScanRegistry};
 
+/// 内存中最多保留的历史清理计划数（超出后自动淘汰最旧的终态计划）。
+const MAX_RETAINED_PLANS: usize = 32;
+/// 回收站执行后自动同步复扫的最大预估条目上限；超出大范围改为引导用户显式点击带进度重扫。
+const MAX_AUTO_RESCAN_ENTRIES: u64 = 25_000;
+
 /// One in-memory registry of unexecuted M3 plans. Plans intentionally expire on app restart.
 pub(crate) struct CleanupRegistry {
     inner: Mutex<CleanupRegistryState>,
     planner: CleanupPlanner,
     operation_log: CleanupOperationLog,
     recycler: Box<dyn RecycleBinPort>,
+    draft_inbox: Option<LocalDraftInbox>,
 }
 
 #[derive(Debug, Default)]
@@ -80,16 +89,29 @@ impl CleanupRegistry {
         operation_log: CleanupOperationLog,
         recycler: Box<dyn RecycleBinPort>,
     ) -> Self {
+        Self::with_inbox(policy, operation_log, recycler, None)
+    }
+
+    fn with_inbox(
+        policy: ProtectionPolicy,
+        operation_log: CleanupOperationLog,
+        recycler: Box<dyn RecycleBinPort>,
+        draft_inbox: Option<LocalDraftInbox>,
+    ) -> Self {
         Self {
             inner: Mutex::new(CleanupRegistryState::default()),
             planner: CleanupPlanner::new(policy),
             operation_log,
             recycler,
+            draft_inbox,
         }
     }
 
     /// Create the production registry and migrate the local operation log before the app starts.
-    pub(crate) fn open_persistent(path: &Path) -> Result<Self, Box<dyn Error>> {
+    pub(crate) fn open_persistent(
+        path: &Path,
+        draft_inbox_dir: &Path,
+    ) -> Result<Self, Box<dyn Error>> {
         let policy = windows_integration::discover_protected_locations()
             .map(|locations| {
                 ProtectionPolicy::windows_defaults(
@@ -102,11 +124,26 @@ impl CleanupRegistry {
             .unwrap_or_else(|_| {
                 ProtectionPolicy::deny_all("无法验证 Windows 受保护位置；清理计划已安全阻止。")
             });
-        Ok(Self::new(
+        Ok(Self::with_inbox(
             policy,
             CleanupOperationLog::open(path)?,
             Box::new(WindowsRecycleBin),
+            Some(LocalDraftInbox::new(draft_inbox_dir.to_path_buf())),
         ))
+    }
+
+    /// 窗口关闭或退出时协作取消正在执行的清理计划。
+    pub(crate) fn cancel_active(&self) {
+        let Ok(state) = self.inner.lock() else {
+            return;
+        };
+        if let Some(plan_id) = state.active_execution_plan_id.as_deref() {
+            if let Some(managed) = state.plans.get(plan_id) {
+                if let Some(cancellation) = managed.cancellation.as_ref() {
+                    cancellation.cancel();
+                }
+            }
+        }
     }
 }
 
@@ -373,19 +410,25 @@ struct CleanupProgressEvent {
 }
 
 #[tauri::command]
-pub(crate) fn create_cleanup_draft(
-    scan_registry: State<'_, ScanRegistry>,
-    cleanup_registry: State<'_, CleanupRegistry>,
+pub(crate) async fn create_cleanup_draft(
+    app: AppHandle,
     request: CreateCleanupDraftRequest,
 ) -> Result<CleanupPlanDto, CleanupCommandError> {
     validate_token(&request.task_id).map_err(|_| CleanupCommandError {
         code: "invalid-task",
         message: "扫描任务标识无效；未建立清理计划。",
     })?;
-    let candidates = scan_registry
-        .cleanup_candidates(&request.task_id, &request.node_ids)
-        .map_err(CleanupCommandError::from_scan)?;
-    cleanup_registry.create_draft(request.task_id, prepare_candidates(candidates))
+    tauri::async_runtime::spawn_blocking(move || {
+        let candidates = app
+            .state::<ScanRegistry>()
+            .cleanup_candidates(&request.task_id, &request.node_ids)
+            .map_err(CleanupCommandError::from_scan)?;
+        let prepared = prepare_candidates(candidates);
+        app.state::<CleanupRegistry>()
+            .create_draft(request.task_id, prepared)
+    })
+    .await
+    .map_err(|_| CleanupCommandError::internal())?
 }
 
 /// Perform a read-only, no-follow preflight before a candidate can become previewable.
@@ -459,9 +502,11 @@ pub(crate) fn preview_cleanup_plan(
 
 #[tauri::command]
 pub(crate) fn confirm_cleanup_plan(
+    scan_registry: State<'_, ScanRegistry>,
     cleanup_registry: State<'_, CleanupRegistry>,
     request: ConfirmCleanupPlanRequest,
 ) -> Result<CleanupConfirmationDto, CleanupCommandError> {
+    cleanup_registry.ensure_plan_scan_current(&request.plan_id, scan_registry.inner())?;
     cleanup_registry.confirm(request)
 }
 
@@ -506,6 +551,124 @@ pub(crate) async fn open_cleanup_item_location(
     .map_err(|_| CleanupCommandError::internal())?
 }
 
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct DraftProposalActionRequest {
+    draft_id: String,
+}
+
+/// 桌面端待审外部草案的摘要 DTO（仅用于呈现，不具任何执行授权）。
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CleanupDraftProposalItemDto {
+    proposed_item_id: String,
+    target_path: String,
+    reason: String,
+    evidence_tags: Vec<String>,
+}
+
+/// 桌面端待审外部草案信封 DTO。
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CleanupDraftProposalDto {
+    draft_id: String,
+    source_agent: String,
+    created_at_unix_ms: String,
+    root_display_label: String,
+    title: String,
+    summary: String,
+    status: &'static str,
+    item_count: usize,
+    items: Vec<CleanupDraftProposalItemDto>,
+}
+
+/// 单项外部草案说明（用于导入后在 Cleanup Basket 中显示来源与理由，绝不覆盖服务端风险判断）。
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ImportedDraftItemNoteDto {
+    node_id: String,
+    reason: String,
+    evidence_tags: Vec<String>,
+}
+
+/// 导入外部草案时未能绑定当前扫描的跳过项说明。
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ImportedDraftSkippedItemDto {
+    proposed_item_id: String,
+    target_path: String,
+    code: &'static str,
+}
+
+/// 导入外部 Draft-only 草案的结果：已重新绑定当前真实 `ScanTree` 并创建标准 Draft 计划。
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ImportCleanupDraftResponseDto {
+    draft_id: String,
+    source_agent: String,
+    title: String,
+    summary: String,
+    plan: CleanupPlanDto,
+    item_notes: Vec<ImportedDraftItemNoteDto>,
+    skipped_items: Vec<ImportedDraftSkippedItemDto>,
+}
+
+#[tauri::command]
+pub(crate) async fn list_cleanup_draft_inbox(
+    app: AppHandle,
+) -> Result<Vec<CleanupDraftProposalDto>, CleanupCommandError> {
+    tauri::async_runtime::spawn_blocking(move || app.state::<CleanupRegistry>().list_draft_inbox())
+        .await
+        .map_err(|_| CleanupCommandError::internal())?
+}
+
+#[tauri::command]
+pub(crate) async fn import_cleanup_draft_proposal(
+    app: AppHandle,
+    request: DraftProposalActionRequest,
+) -> Result<ImportCleanupDraftResponseDto, CleanupCommandError> {
+    validate_token(&request.draft_id).map_err(|_| CleanupCommandError {
+        code: "invalid-draft-id",
+        message: "外部清理草案标识无效。",
+    })?;
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<CleanupRegistry>()
+            .import_draft_proposal(app.state::<ScanRegistry>().inner(), &request.draft_id)
+    })
+    .await
+    .map_err(|_| CleanupCommandError::internal())?
+}
+
+#[tauri::command]
+pub(crate) async fn dismiss_cleanup_draft_proposal(
+    app: AppHandle,
+    request: DraftProposalActionRequest,
+) -> Result<(), CleanupCommandError> {
+    validate_token(&request.draft_id).map_err(|_| CleanupCommandError {
+        code: "invalid-draft-id",
+        message: "外部清理草案标识无效。",
+    })?;
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<CleanupRegistry>()
+            .dismiss_draft_proposal(&request.draft_id)
+    })
+    .await
+    .map_err(|_| CleanupCommandError::internal())?
+}
+
+/// 保证执行锁（`active_execution_plan_id`）在整个回收站执行及局部复扫完成后才释放。
+struct ActiveExecutionGuard<'a> {
+    registry: &'a CleanupRegistry,
+}
+
+impl Drop for ActiveExecutionGuard<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut state) = self.registry.inner.lock() {
+            state.active_execution_plan_id = None;
+        }
+    }
+}
+
 impl CleanupRegistry {
     fn create_draft(
         &self,
@@ -536,7 +699,183 @@ impl CleanupRegistry {
                 cancellation: None,
             },
         );
+        prune_retained_plans(&mut state);
         Ok(dto)
+    }
+
+    fn ensure_plan_scan_current(
+        &self,
+        plan_id: &str,
+        scan_registry: &ScanRegistry,
+    ) -> Result<(), CleanupCommandError> {
+        let mut state = self
+            .inner
+            .lock()
+            .map_err(|_| CleanupCommandError::internal())?;
+        let Some(managed) = state.plans.get_mut(plan_id) else {
+            return Ok(());
+        };
+        if !scan_registry.is_current_cleanup_task(&managed.plan.scan_task_id) {
+            let _ = self.planner.expire(&mut managed.plan);
+            managed.confirmation_id = None;
+            managed.operations.clear();
+            return Err(CleanupCommandError {
+                code: "stale-cleanup-plan",
+                message: "原扫描已过期或已有新扫描；请基于最新扫描重新建立预演。",
+            });
+        }
+        Ok(())
+    }
+
+    fn list_draft_inbox(&self) -> Result<Vec<CleanupDraftProposalDto>, CleanupCommandError> {
+        let Some(inbox) = self.draft_inbox.as_ref() else {
+            return Ok(Vec::new());
+        };
+        let drafts = inbox.list().map_err(draft_inbox_error)?;
+        Ok(drafts
+            .into_iter()
+            .filter(|draft| draft.status == CleanupDraftProposalStatus::PendingUserReview)
+            .map(proposal_to_dto)
+            .collect())
+    }
+
+    fn dismiss_draft_proposal(&self, draft_id: &str) -> Result<(), CleanupCommandError> {
+        let Some(inbox) = self.draft_inbox.as_ref() else {
+            return Err(CleanupCommandError {
+                code: "draft-inbox-unavailable",
+                message: "本地草案队列不可用。",
+            });
+        };
+        inbox
+            .update_status(draft_id, CleanupDraftProposalStatus::Dismissed)
+            .map_err(draft_inbox_error)?;
+        Ok(())
+    }
+
+    fn import_draft_proposal(
+        &self,
+        scan_registry: &ScanRegistry,
+        draft_id: &str,
+    ) -> Result<ImportCleanupDraftResponseDto, CleanupCommandError> {
+        let Some(inbox) = self.draft_inbox.as_ref() else {
+            return Err(CleanupCommandError {
+                code: "draft-inbox-unavailable",
+                message: "本地草案队列不可用。",
+            });
+        };
+        let proposal = inbox.get(draft_id).map_err(draft_inbox_error)?;
+        if proposal.status != CleanupDraftProposalStatus::PendingUserReview {
+            return Err(CleanupCommandError {
+                code: "draft-not-pending",
+                message: "该外部草案已被处理或已过期。",
+            });
+        }
+        let (task_id, tree) = scan_registry
+            .current_cleanup_tree()
+            .ok_or(CleanupCommandError {
+                code: "scan-required-for-draft",
+                message: "请先在 SlothSpace 中完成对应目录扫描，再导入外部清理草案。",
+            })?;
+        let Some(expected_root) = proposal
+            .root_identity
+            .as_ref()
+            .and_then(|identity| identity.to_file_identity())
+        else {
+            return Err(CleanupCommandError {
+                code: "draft-root-identity-required",
+                message: "外部清理草案缺少有效的扫描根身份锚点，已安全拒绝导入。",
+            });
+        };
+        let actual_root = tree.root_node().and_then(|node| node.file_id);
+        if actual_root != Some(expected_root) {
+            return Err(CleanupCommandError {
+                code: "draft-root-mismatch",
+                message: "当前扫描范围与外部草案来源目录不一致；请先扫描同一目录后再导入。",
+            });
+        }
+
+        let mut matched_node_ids = Vec::new();
+        let mut seen_node_ids = BTreeSet::new();
+        let mut item_notes = Vec::new();
+        let mut skipped_items = Vec::new();
+
+        for item in &proposal.items {
+            let Some(node) = tree.find_complete_node_by_path(Path::new(&item.target_path)) else {
+                skipped_items.push(ImportedDraftSkippedItemDto {
+                    proposed_item_id: item.proposed_item_id.clone(),
+                    target_path: item.target_path.clone(),
+                    code: "not-in-current-scan",
+                });
+                continue;
+            };
+            // 强制核验文件身份（草案必须附带与当前扫描一致的 FileIdentity，杜绝同名替换欺骗）。
+            let identity_ok = match item
+                .expected_identity
+                .as_ref()
+                .and_then(|value| value.to_file_identity())
+            {
+                Some(expected) => node.file_id == Some(expected),
+                None => false,
+            };
+            if !identity_ok {
+                skipped_items.push(ImportedDraftSkippedItemDto {
+                    proposed_item_id: item.proposed_item_id.clone(),
+                    target_path: item.target_path.clone(),
+                    code: "identity-mismatch",
+                });
+                continue;
+            }
+            if node.parent_id.is_none() || node.node_type == NodeType::ReparsePoint {
+                skipped_items.push(ImportedDraftSkippedItemDto {
+                    proposed_item_id: item.proposed_item_id.clone(),
+                    target_path: item.target_path.clone(),
+                    code: "ineligible-target",
+                });
+                continue;
+            }
+            let node_id_str = node.id.0.to_string();
+            if seen_node_ids.insert(node_id_str.clone()) {
+                matched_node_ids.push(node_id_str.clone());
+                item_notes.push(ImportedDraftItemNoteDto {
+                    node_id: node_id_str,
+                    reason: item.reason.clone(),
+                    evidence_tags: item.evidence_tags.clone(),
+                });
+            }
+        }
+
+        if matched_node_ids.is_empty() {
+            return Err(CleanupCommandError {
+                code: "draft-no-matching-targets",
+                message: "外部草案中的所有项目均未能与当前扫描结果核验匹配；未导入任何项。",
+            });
+        }
+
+        let candidates = scan_registry
+            .cleanup_candidates(&task_id, &matched_node_ids)
+            .map_err(CleanupCommandError::from_scan)?;
+        let prepared = prepare_candidates(candidates);
+        let plan = self.create_draft(task_id, prepared)?;
+        let _ = self.operation_log.record(
+            &plan.plan_id,
+            "draft-import",
+            "agent-draft-imported",
+            "draft",
+            Some(draft_id),
+        );
+        inbox
+            .update_status(draft_id, CleanupDraftProposalStatus::Imported)
+            .map_err(draft_inbox_error)?;
+
+        Ok(ImportCleanupDraftResponseDto {
+            draft_id: proposal.draft_id,
+            source_agent: proposal.source_agent,
+            title: proposal.title,
+            summary: proposal.summary,
+            plan,
+            item_notes,
+            skipped_items,
+        })
     }
 
     fn revise(
@@ -682,6 +1021,10 @@ impl CleanupRegistry {
             message: "确认标识无效；未执行任何文件操作。",
         })?;
 
+        if let Some(app) = app {
+            self.ensure_plan_scan_current(&request.plan_id, app.state::<ScanRegistry>().inner())?;
+        }
+
         let (operations, cancellation, source_task_id) = {
             let mut state = self
                 .inner
@@ -734,6 +1077,7 @@ impl CleanupRegistry {
             state.active_execution_plan_id = Some(request.plan_id.clone());
             prepared
         };
+        let _active_guard = ActiveExecutionGuard { registry: self };
 
         let volume_available_before = cleanup_volume_available(app, &source_task_id);
         let mut results = Vec::with_capacity(operations.len());
@@ -819,9 +1163,7 @@ impl CleanupRegistry {
                 .map_err(CleanupCommandError::from_plan)?;
             managed.confirmation_id = None;
             managed.cancellation = None;
-            let finished = (plan_to_dto(&managed.plan), summary);
-            state.active_execution_plan_id = None;
-            finished
+            (plan_to_dto(&managed.plan), summary)
         };
         if self
             .operation_log
@@ -987,6 +1329,15 @@ fn post_cleanup_rescan(
         .map(|operation| operation.raw_path().to_path_buf())
         .collect::<Vec<_>>();
     let root = narrowest_affected_root(&source_root, &affected_targets);
+    // 若受影响范围在原扫描中预估超过自动复扫上限（如跨顶级目录回退到整盘），
+    // 不执行无进度同步全盘扫描，直接交由 UI 提示用户点击带进度重扫。
+    if app
+        .state::<ScanRegistry>()
+        .cleanup_range_entry_estimate(source_task_id, &root)
+        .is_some_and(|estimate| estimate > MAX_AUTO_RESCAN_ENTRIES)
+    {
+        return None;
+    }
     let previous = app
         .state::<ScanRegistry>()
         .cleanup_range_observation(source_task_id, &root)
@@ -1078,6 +1429,79 @@ fn narrowest_affected_root(
         }
     }
     common
+}
+
+fn prune_retained_plans(state: &mut CleanupRegistryState) {
+    if state.plans.len() <= MAX_RETAINED_PLANS {
+        return;
+    }
+    let excess = state.plans.len().saturating_sub(MAX_RETAINED_PLANS);
+    let removable: Vec<String> = state
+        .plans
+        .iter()
+        .filter(|(id, managed)| {
+            state.active_execution_plan_id.as_deref() != Some(id.as_str())
+                && !matches!(
+                    managed.plan.status,
+                    CleanupPlanStatus::Executing | CleanupPlanStatus::Confirmed
+                )
+        })
+        .take(excess)
+        .map(|(id, _)| id.clone())
+        .collect();
+    for id in removable {
+        state.plans.remove(&id);
+    }
+}
+
+fn draft_inbox_error(error: DraftInboxError) -> CleanupCommandError {
+    match error {
+        DraftInboxError::InvalidIdentifier => CleanupCommandError {
+            code: "invalid-draft-id",
+            message: "外部清理草案标识无效。",
+        },
+        DraftInboxError::NotFound => CleanupCommandError {
+            code: "unknown-draft-proposal",
+            message: "未找到指定的外部清理草案。",
+        },
+        DraftInboxError::UnsafeInboxLocation => CleanupCommandError {
+            code: "unsafe-draft-inbox",
+            message: "本地草案目录不安全，已拒绝读取。",
+        },
+        _ => CleanupCommandError {
+            code: "invalid-draft-proposal",
+            message: "外部清理草案格式或内容无效，已安全忽略。",
+        },
+    }
+}
+
+fn proposal_to_dto(proposal: CleanupDraftProposalV1) -> CleanupDraftProposalDto {
+    let status = match proposal.status {
+        CleanupDraftProposalStatus::PendingUserReview => "pending-user-review",
+        CleanupDraftProposalStatus::Imported => "imported",
+        CleanupDraftProposalStatus::Dismissed => "dismissed",
+        CleanupDraftProposalStatus::Expired => "expired",
+    };
+    CleanupDraftProposalDto {
+        draft_id: proposal.draft_id,
+        source_agent: proposal.source_agent,
+        created_at_unix_ms: proposal.created_at_unix_ms.to_string(),
+        root_display_label: proposal.root_display_label,
+        title: proposal.title,
+        summary: proposal.summary,
+        status,
+        item_count: proposal.items.len(),
+        items: proposal
+            .items
+            .into_iter()
+            .map(|item| CleanupDraftProposalItemDto {
+                proposed_item_id: item.proposed_item_id,
+                target_path: item.target_path,
+                reason: item.reason,
+                evidence_tags: item.evidence_tags,
+            })
+            .collect(),
+    }
 }
 
 fn post_rescan_status_label(status: ScanTerminalStatus) -> &'static str {
@@ -1915,5 +2339,275 @@ mod tests {
 
         let external = vec![PathBuf::from(r"D:\outside\replacement.bin")];
         assert_eq!(narrowest_affected_root(&source, &external), source);
+    }
+
+    #[test]
+    fn cancel_active_and_plan_pruning_enforce_lifecycle_bounds() {
+        let recycler = RecordingRecycle::default();
+        let registry = test_registry(recycler);
+        for idx in 0..(MAX_RETAINED_PLANS + 8) {
+            let _ = registry
+                .create_draft(
+                    format!("scan-{idx:04}"),
+                    vec![execution_candidate(&idx.to_string())],
+                )
+                .expect("create draft");
+        }
+        assert!(
+            registry.inner.lock().unwrap().plans.len() <= MAX_RETAINED_PLANS,
+            "retained plans must be bounded"
+        );
+        // 空闲调用 cancel_active 必须幂等且不崩溃。
+        registry.cancel_active();
+    }
+
+    #[test]
+    fn stale_scan_plan_is_expired_and_blocked_before_confirmation() {
+        let registry = test_registry(RecordingRecycle::default());
+        let scan_registry = ScanRegistry::default();
+        let plan = registry
+            .create_draft("scan-expired-1".into(), vec![execution_candidate("7")])
+            .expect("draft");
+        let error = registry
+            .ensure_plan_scan_current(&plan.plan_id, &scan_registry)
+            .expect_err("stale scan must fail closed");
+        assert_eq!(error.code, "stale-cleanup-plan");
+        assert_eq!(
+            registry
+                .inner
+                .lock()
+                .unwrap()
+                .plans
+                .get(&plan.plan_id)
+                .unwrap()
+                .plan
+                .status,
+            CleanupPlanStatus::Expired
+        );
+    }
+
+    #[test]
+    fn draft_inbox_import_requires_matching_scan_and_identity_and_never_executes() {
+        use cleanup_proposal::{
+            DraftProposalItemV1, FileIdentityDto, ProposedActionKind, DRAFT_PROPOSAL_SCHEMA_VERSION,
+        };
+
+        let temp_root = std::env::temp_dir().join(format!(
+            "slothspace-draft-import-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&temp_root);
+        let inbox_dir = temp_root.join("inbox");
+        let inbox = LocalDraftInbox::new(inbox_dir.clone());
+        let proposal = CleanupDraftProposalV1 {
+            schema_version: DRAFT_PROPOSAL_SCHEMA_VERSION,
+            draft_id: "mcp-draft-001".to_string(),
+            source_agent: "codex-local".to_string(),
+            created_at_unix_ms: 1_766_000_000_000,
+            root_display_label: r"D:\Fixture".to_string(),
+            root_identity: Some(FileIdentityDto {
+                volume_serial: "99".to_string(),
+                file_index: "1".to_string(),
+            }),
+            title: "Clean temp".to_string(),
+            summary: "Test draft".to_string(),
+            status: CleanupDraftProposalStatus::PendingUserReview,
+            items: vec![DraftProposalItemV1 {
+                proposed_item_id: "p1".to_string(),
+                node_id: Some("2".to_string()),
+                target_path: r"D:\Fixture\temp.log".to_string(),
+                expected_identity: Some(FileIdentityDto {
+                    volume_serial: "99".to_string(),
+                    file_index: "2".to_string(),
+                }),
+                reason: "Disposable log".to_string(),
+                evidence_tags: vec!["log".to_string()],
+                suggested_action: ProposedActionKind::ReviewForRecycle,
+            }],
+        };
+        inbox.submit(proposal).unwrap();
+
+        let recycler = RecordingRecycle::default();
+        let calls = Arc::clone(&recycler.0);
+        let registry = CleanupRegistry::with_inbox(
+            ProtectionPolicy::windows_defaults(
+                r"C:\Windows",
+                r"C:\Program Files",
+                r"C:\Program Files (x86)",
+                r"C:\ProgramData",
+            ),
+            CleanupOperationLog::in_memory().unwrap(),
+            Box::new(recycler),
+            Some(inbox),
+        );
+        let listed = registry.list_draft_inbox().unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].draft_id, "mcp-draft-001");
+
+        // 没有当前扫描时必须 fail-closed 拒绝导入，且绝不触发回收站适配器。
+        let scan_registry = ScanRegistry::default();
+        let err = registry
+            .import_draft_proposal(&scan_registry, "mcp-draft-001")
+            .expect_err("must require active completed scan");
+        assert_eq!(err.code, "scan-required-for-draft");
+        assert!(calls.lock().unwrap().is_empty());
+
+        // 忽略草案后不再出现在待审列表。
+        registry.dismiss_draft_proposal("mcp-draft-001").unwrap();
+        assert!(registry.list_draft_inbox().unwrap().is_empty());
+
+        let _ = std::fs::remove_dir_all(&temp_root);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn draft_inbox_import_verifies_file_identity_against_live_scan_tree_and_blocks_until_user_confirms(
+    ) {
+        use cleanup_proposal::{
+            DraftProposalItemV1, FileIdentityDto, ProposedActionKind, DRAFT_PROPOSAL_SCHEMA_VERSION,
+        };
+        use scan_core::{
+            CancellationToken, ScanEngine, ScanEvent, ScanLimits, ScanRequest, Scanner,
+        };
+        use windows_integration::WindowsReadOnlyScanSource;
+
+        let temp_root = std::env::temp_dir().join(format!(
+            "slothspace-draft-bridge-e2e-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&temp_root);
+        let scan_dir = temp_root.join("scan-root");
+        let inbox_dir = temp_root.join("inbox");
+        std::fs::create_dir_all(&scan_dir).unwrap();
+        let valid_file = scan_dir.join("cache.tmp");
+        let spoofed_file = scan_dir.join("spoofed.tmp");
+        std::fs::write(&valid_file, b"cache-data").unwrap();
+        std::fs::write(&spoofed_file, b"keep-me").unwrap();
+
+        let root_meta = windows_integration::inspect_path(&scan_dir).unwrap();
+        let valid_meta = windows_integration::inspect_path(&valid_file).unwrap();
+
+        // 在 ScanRegistry 中写入一次真实只读扫描结果。
+        let scan_registry = ScanRegistry::default();
+        let mut builder = crate::scan_tree::ScanTreeBuilder::default();
+        let engine = ScanEngine::new(WindowsReadOnlyScanSource::default(), ScanLimits::default());
+        let cancel = CancellationToken::default();
+        let summary = engine.scan(
+            &ScanRequest::safe_default(scan_dir.clone()),
+            &cancel,
+            &mut |ev| {
+                if let ScanEvent::Node(node) = ev {
+                    builder.insert(&node).unwrap();
+                }
+            },
+        );
+        let tree = Arc::new(builder.build(summary.root_id.map(|id| id.0), true).unwrap());
+        let task_id =
+            scan_registry.install_completed_tree_for_test("attempt-draft-bridge", tree, summary);
+
+        let inbox = LocalDraftInbox::new(inbox_dir);
+        // 缺少扫描根身份锚点的伪造草案必须被 fail-closed 拒绝。
+        inbox
+            .submit(CleanupDraftProposalV1 {
+                schema_version: DRAFT_PROPOSAL_SCHEMA_VERSION,
+                draft_id: "mcp-missing-root-id".to_string(),
+                source_agent: "untrusted-local-writer".to_string(),
+                created_at_unix_ms: 1_766_000_000_001,
+                root_display_label: scan_dir.to_string_lossy().to_string(),
+                root_identity: None,
+                title: "Missing root anchor".to_string(),
+                summary: "Must be rejected".to_string(),
+                status: CleanupDraftProposalStatus::PendingUserReview,
+                items: vec![DraftProposalItemV1 {
+                    proposed_item_id: "p-no-root".to_string(),
+                    node_id: None,
+                    target_path: valid_file.to_string_lossy().to_string(),
+                    expected_identity: valid_meta.file_identity.map(FileIdentityDto::from),
+                    reason: "Should fail without root identity".to_string(),
+                    evidence_tags: vec![],
+                    suggested_action: ProposedActionKind::ReviewForRecycle,
+                }],
+            })
+            .unwrap();
+        inbox
+            .submit(CleanupDraftProposalV1 {
+                schema_version: DRAFT_PROPOSAL_SCHEMA_VERSION,
+                draft_id: "mcp-bridge-e2e".to_string(),
+                source_agent: "codex-local".to_string(),
+                created_at_unix_ms: 1_766_000_000_000,
+                root_display_label: scan_dir.to_string_lossy().to_string(),
+                root_identity: root_meta.file_identity.map(FileIdentityDto::from),
+                title: "Clean disposable cache".to_string(),
+                summary: "Only matched identity may enter draft".to_string(),
+                status: CleanupDraftProposalStatus::PendingUserReview,
+                items: vec![
+                    DraftProposalItemV1 {
+                        proposed_item_id: "p-valid".to_string(),
+                        node_id: None,
+                        target_path: valid_file.to_string_lossy().to_string(),
+                        expected_identity: valid_meta.file_identity.map(FileIdentityDto::from),
+                        reason: "Verified temp file".to_string(),
+                        evidence_tags: vec!["temp".to_string()],
+                        suggested_action: ProposedActionKind::ReviewForRecycle,
+                    },
+                    DraftProposalItemV1 {
+                        proposed_item_id: "p-spoof".to_string(),
+                        node_id: None,
+                        target_path: spoofed_file.to_string_lossy().to_string(),
+                        expected_identity: Some(FileIdentityDto {
+                            volume_serial: "1".to_string(),
+                            file_index: "999999999".to_string(),
+                        }),
+                        reason: "Wrong identity must be skipped".to_string(),
+                        evidence_tags: vec![],
+                        suggested_action: ProposedActionKind::ReviewForRecycle,
+                    },
+                ],
+            })
+            .unwrap();
+
+        let recycler = RecordingRecycle::default();
+        let calls = Arc::clone(&recycler.0);
+        let cleanup_registry = CleanupRegistry::with_inbox(
+            ProtectionPolicy::windows_defaults(
+                r"C:\Windows",
+                r"C:\Program Files",
+                r"C:\Program Files (x86)",
+                r"C:\ProgramData",
+            ),
+            CleanupOperationLog::in_memory().unwrap(),
+            Box::new(recycler),
+            Some(inbox),
+        );
+
+        let missing_root_err = cleanup_registry
+            .import_draft_proposal(&scan_registry, "mcp-missing-root-id")
+            .unwrap_err();
+        assert_eq!(missing_root_err.code, "draft-root-identity-required");
+
+        let imported = cleanup_registry
+            .import_draft_proposal(&scan_registry, "mcp-bridge-e2e")
+            .expect("matching identity should import into draft plan");
+        assert_eq!(imported.plan.task_id, task_id);
+        assert_eq!(imported.plan.status, "draft");
+        assert_eq!(imported.plan.items.len(), 1);
+        assert_eq!(imported.item_notes.len(), 1);
+        assert_eq!(imported.skipped_items.len(), 1);
+        assert_eq!(imported.skipped_items[0].code, "identity-mismatch");
+        // 导入绝不触发回收站，且在预演时仍按高风险 Unknown 默认阻断等待用户独立勾选。
+        assert!(calls.lock().unwrap().is_empty());
+        let preview = cleanup_registry
+            .preview(PreviewCleanupPlanRequest {
+                plan_id: imported.plan.plan_id.clone(),
+                expected_revision: imported.plan.revision.clone(),
+            })
+            .unwrap();
+        assert!(
+            !preview.is_confirmable,
+            "imported external draft must still require independent user acknowledgement"
+        );
+        assert!(calls.lock().unwrap().is_empty());
+
+        let _ = std::fs::remove_dir_all(&temp_root);
     }
 }

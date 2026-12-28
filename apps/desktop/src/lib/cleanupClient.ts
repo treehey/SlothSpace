@@ -1,4 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type CleanupPlanStatus =
   | "draft"
@@ -357,6 +358,187 @@ export async function cancelCleanupExecution(planId: string): Promise<void> {
   requireNative();
   if (!token(planId)) throw new Error("清理计划标识无效。");
   await invoke<unknown>("cancel_cleanup_execution", { request: { planId } });
+}
+
+export interface CleanupProgressEvent {
+  planId: string;
+  itemId: string;
+  status: CleanupItemExecutionStatus;
+}
+
+export interface CleanupDraftProposalItemDto {
+  proposedItemId: string;
+  targetPath: string;
+  reason: string;
+  evidenceTags: string[];
+}
+
+export interface CleanupDraftProposalDto {
+  draftId: string;
+  sourceAgent: string;
+  createdAtUnixMs: string;
+  rootDisplayLabel: string;
+  title: string;
+  summary: string;
+  status: "pending-user-review" | "imported" | "dismissed" | "expired";
+  itemCount: number;
+  items: CleanupDraftProposalItemDto[];
+}
+
+export interface ImportedDraftItemNoteDto {
+  nodeId: string;
+  reason: string;
+  evidenceTags: string[];
+}
+
+export interface ImportedDraftSkippedItemDto {
+  proposedItemId: string;
+  targetPath: string;
+  code: string;
+}
+
+export interface ImportCleanupDraftResponseDto {
+  draftId: string;
+  sourceAgent: string;
+  title: string;
+  summary: string;
+  plan: CleanupPlanDto;
+  itemNotes: ImportedDraftItemNoteDto[];
+  skippedItems: ImportedDraftSkippedItemDto[];
+}
+
+const DRAFT_STATUSES = new Set(["pending-user-review", "imported", "dismissed", "expired"]);
+
+export async function subscribeCleanupProgress(
+  onProgress: (event: CleanupProgressEvent) => void,
+): Promise<UnlistenFn> {
+  if (!isTauri()) return () => undefined;
+  return listen<unknown>("cleanup-progress", ({ payload }) => {
+    if (!record(payload) || !exactKeys(payload, ["planId", "itemId", "status"])) return;
+    if (
+      token(payload.planId) &&
+      token(payload.itemId) &&
+      EXECUTION_STATUSES.has(payload.status as CleanupItemExecutionStatus)
+    ) {
+      onProgress(payload as unknown as CleanupProgressEvent);
+    }
+  });
+}
+
+const parseDraftProposal = (value: unknown): CleanupDraftProposalDto | null => {
+  if (!record(value)) return null;
+  if (
+    !exactKeys(value, [
+      "draftId",
+      "sourceAgent",
+      "createdAtUnixMs",
+      "rootDisplayLabel",
+      "title",
+      "summary",
+      "status",
+      "itemCount",
+      "items",
+    ])
+  )
+    return null;
+  if (
+    !token(value.draftId) ||
+    typeof value.sourceAgent !== "string" ||
+    !decimal(value.createdAtUnixMs) ||
+    typeof value.rootDisplayLabel !== "string" ||
+    typeof value.title !== "string" ||
+    typeof value.summary !== "string" ||
+    typeof value.status !== "string" ||
+    !DRAFT_STATUSES.has(value.status) ||
+    !Number.isSafeInteger(value.itemCount) ||
+    !Array.isArray(value.items) ||
+    value.items.length > 64
+  )
+    return null;
+  const itemsValid = value.items.every(
+    (item) =>
+      record(item) &&
+      exactKeys(item, ["proposedItemId", "targetPath", "reason", "evidenceTags"]) &&
+      token(item.proposedItemId) &&
+      typeof item.targetPath === "string" &&
+      typeof item.reason === "string" &&
+      Array.isArray(item.evidenceTags) &&
+      item.evidenceTags.every((tag) => typeof tag === "string"),
+  );
+  return itemsValid ? (value as unknown as CleanupDraftProposalDto) : null;
+};
+
+export async function listCleanupDraftInbox(): Promise<CleanupDraftProposalDto[]> {
+  if (!isTauri()) return [];
+  const value = await invoke<unknown>("list_cleanup_draft_inbox");
+  if (!Array.isArray(value)) return protocolFailure("外部清理草案队列");
+  const parsed: CleanupDraftProposalDto[] = [];
+  for (const entry of value) {
+    const item = parseDraftProposal(entry);
+    if (!item) return protocolFailure("外部清理草案队列");
+    parsed.push(item);
+  }
+  return parsed;
+}
+
+export async function importCleanupDraftProposal(
+  draftId: string,
+): Promise<ImportCleanupDraftResponseDto> {
+  requireNative();
+  if (!token(draftId)) throw new Error("外部清理草案标识无效。");
+  const value = await invoke<unknown>("import_cleanup_draft_proposal", {
+    request: { draftId },
+  });
+  if (
+    !record(value) ||
+    !exactKeys(value, [
+      "draftId",
+      "sourceAgent",
+      "title",
+      "summary",
+      "plan",
+      "itemNotes",
+      "skippedItems",
+    ])
+  ) {
+    return protocolFailure("外部清理草案导入");
+  }
+  const plan = parseCleanupPlan(value.plan);
+  if (
+    !plan ||
+    !token(value.draftId) ||
+    typeof value.sourceAgent !== "string" ||
+    typeof value.title !== "string" ||
+    typeof value.summary !== "string" ||
+    !Array.isArray(value.itemNotes) ||
+    !Array.isArray(value.skippedItems) ||
+    !value.itemNotes.every(
+      (note) =>
+        record(note) &&
+        exactKeys(note, ["nodeId", "reason", "evidenceTags"]) &&
+        token(note.nodeId) &&
+        typeof note.reason === "string" &&
+        Array.isArray(note.evidenceTags) &&
+        note.evidenceTags.every((tag) => typeof tag === "string"),
+    ) ||
+    !value.skippedItems.every(
+      (skipped) =>
+        record(skipped) &&
+        exactKeys(skipped, ["proposedItemId", "targetPath", "code"]) &&
+        token(skipped.proposedItemId) &&
+        typeof skipped.targetPath === "string" &&
+        typeof skipped.code === "string",
+    )
+  ) {
+    return protocolFailure("外部清理草案导入");
+  }
+  return value as unknown as ImportCleanupDraftResponseDto;
+}
+
+export async function dismissCleanupDraftProposal(draftId: string): Promise<void> {
+  requireNative();
+  if (!token(draftId)) throw new Error("外部清理草案标识无效。");
+  await invoke<unknown>("dismiss_cleanup_draft_proposal", { request: { draftId } });
 }
 
 export async function openCleanupItemLocation(planId: string, itemId: string): Promise<void> {

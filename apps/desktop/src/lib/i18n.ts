@@ -195,6 +195,125 @@ export interface TranslationSchema {
   readOnlyExplanations: Record<string, string>;
   actionLabels: Record<string, string>;
   executionStatuses: Record<string, string>;
+  cleanup: {
+    basketButton: string;
+    scanNotReady: string;
+    safetyPreviewPill: string;
+    serverPreviewTitle: string;
+    serverPreviewDesc: string;
+    inPreviewButton: string;
+    blockedButton: string;
+    addToPreviewButton: string;
+    blockRootReason: string;
+    blockLinkReason: string;
+    blockIncompleteReason: string;
+    blockUnsupportedReason: string;
+    readyToPreviewHint: string;
+    drawerAriaLabel: string;
+    closeBackdropAria: string;
+    contextBadge: string;
+    headingResult: string;
+    headingLocked: string;
+    headingDraft: string;
+    summaryPreviewLabel: string;
+    summarySelectedLabel: string;
+    summaryExecutableCount: (count: number) => string;
+    summarySelectedCount: (count: number) => string;
+    summaryEstimatedMove: (bytes: string) => string;
+    summaryRustAuthorityNote: string;
+    pendingPreviewTag: string;
+    sizePendingCheck: string;
+    removeItemAria: (name: string) => string;
+    toolsAria: string;
+    filterLabel: string;
+    filterAria: string;
+    filterAll: (count: number) => string;
+    filterReady: string;
+    filterBlocked: string;
+    filterHigh: string;
+    sortLabel: string;
+    sortAria: string;
+    sortRisk: string;
+    sortSize: string;
+    sortPath: string;
+    showingCount: (shown: number, total: number) => string;
+    itemStatusBlocked: string;
+    itemStatusRecycle: string;
+    userDataAckLabel: string;
+    expand: string;
+    collapse: string;
+    copyPath: string;
+    openLocation: string;
+    openingLocation: string;
+    detailCategory: string;
+    detailRisk: string;
+    detailAllocatedEstimate: string;
+    selectItemTitle: string;
+    selectItemSrOnly: string;
+    filterEmptyTitle: string;
+    filterEmptyDesc: string;
+    safePreviewReady: string;
+    resultCompletedTitle: string;
+    resultCancelledTitle: string;
+    resultFailedTitle: string;
+    resultUnknownTitle: string;
+    resultPartialTitle: string;
+    resultCountsSummary: (
+      succeeded: number,
+      skipped: number,
+      failed: number,
+      cancelled: number,
+      unknown: number,
+    ) => string;
+    resultEstimateNote: (bytes: string) => string;
+    rescanStatusLabel: string;
+    rescanComplete: string;
+    rescanIncomplete: string;
+    rescanLogicalDeltaLabel: string;
+    rescanAllocatedDeltaLabel: string;
+    rescanVolumeDeltaLabel: string;
+    rescanVolumeDeltaHint: string;
+    auditDegradedWarning: string;
+    rescanNoteMeasured: string;
+    rescanNoteUnverified: string;
+    resultListAria: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    footerSafeNote: string;
+    clearButton: string;
+    checkingPreview: string;
+    checkPreviewButton: string;
+    confirmCheckboxLabel: string;
+    confirmingButton: string;
+    lockPlanButton: string;
+    lockedNote: string;
+    stopRemainingButton: string;
+    movingToRecycle: string;
+    movingProgress: (done: number, total: number) => string;
+    moveToRecycleButton: string;
+    retryBlockedNote: string;
+    retrySafeTitle: string;
+    retryUnsafeTitle: string;
+    rebuildingDraft: string;
+    retryUnfinishedButton: (count: number) => string;
+    rescanNowButton: string;
+    returnToSpaceMap: string;
+    cancelRequestedMessage: string;
+    copiedDisplayPathMessage: string;
+    clipboardUnavailable: string;
+    fallbackError: string;
+    retryCreatedMessage: (count: number) => string;
+    partialGuidanceNote: string;
+    draftInboxTitle: string;
+    draftInboxBadge: string;
+    draftInboxHint: string;
+    draftImportButton: string;
+    draftImportingButton: string;
+    draftDismissButton: string;
+    draftOriginBanner: (agent: string, title: string) => string;
+    draftSkippedSummary: (count: number) => string;
+    draftReasonPrefix: string;
+  };
 }
 
 export const translations: Record<Locale, TranslationSchema> = {
@@ -484,6 +603,127 @@ export const translations: Record<Locale, TranslationSchema> = {
       unknown: "需要重新核对",
       pending: "等待处理",
       running: "系统处理中",
+    },
+    cleanup: {
+      basketButton: "Cleanup Basket",
+      scanNotReady: "扫描未就绪",
+      safetyPreviewPill: "安全预演",
+      serverPreviewTitle: "服务端安全预演",
+      serverPreviewDesc:
+        "加入篮子只会发送节点标识。Rust 会在预演和执行前重新核对路径、对象身份与系统保护规则。",
+      inPreviewButton: "已加入本次预演",
+      blockedButton: "不可加入预演",
+      addToPreviewButton: "加入安全预演",
+      blockRootReason: "当前扫描根不能作为清理目标。请展开并选择具体文件或子目录。",
+      blockLinkReason: "重解析点不会进入回收站预演。",
+      blockIncompleteReason: "此项目未被完整观察；请重新扫描或下钻完整子目录后再检查。",
+      blockUnsupportedReason: "此内容类型不属于普通回收站操作范围。",
+      readyToPreviewHint: "不会立即操作文件；下一步必须在 Cleanup Basket 中查看服务端预演。",
+      drawerAriaLabel: "Cleanup Basket 安全预演",
+      closeBackdropAria: "关闭清理篮子",
+      contextBadge: "Cleanup Basket · Local only",
+      headingResult: "回收结果",
+      headingLocked: "准备移入回收站",
+      headingDraft: "先预演，再决定",
+      summaryPreviewLabel: "本次预演",
+      summarySelectedLabel: "已选择",
+      summaryExecutableCount: (count: number) => `${count} 项可执行`,
+      summarySelectedCount: (count: number) => `${count} 项`,
+      summaryEstimatedMove: (bytes: string) => `预计从当前卷移出 ${bytes}。`,
+      summaryRustAuthorityNote: "大小与可执行性只由本地 Rust 安全服务在预演时决定。",
+      pendingPreviewTag: "待服务端预演",
+      sizePendingCheck: "大小待核对",
+      removeItemAria: (name: string) => `移除 ${name}`,
+      toolsAria: "篮子查看选项",
+      filterLabel: "筛选",
+      filterAria: "按风险和状态筛选",
+      filterAll: (count: number) => `全部 · ${count}`,
+      filterReady: "可执行",
+      filterBlocked: "已阻断",
+      filterHigh: "高风险",
+      sortLabel: "排序",
+      sortAria: "篮子排序",
+      sortRisk: "风险优先",
+      sortSize: "大小优先",
+      sortPath: "路径",
+      showingCount: (shown: number, total: number) => `显示 ${shown} / ${total}`,
+      itemStatusBlocked: "已阻断",
+      itemStatusRecycle: "将移入 Windows 回收站",
+      userDataAckLabel: "我理解这可能包含用户数据，默认应保留。",
+      expand: "展开",
+      collapse: "收起",
+      copyPath: "复制路径",
+      openLocation: "打开位置",
+      openingLocation: "正在打开",
+      detailCategory: "分类",
+      detailRisk: "风险",
+      detailAllocatedEstimate: "实际占用估算",
+      selectItemTitle: "仅调整本次预演，不直接操作文件",
+      selectItemSrOnly: "选择此项目",
+      filterEmptyTitle: "当前筛选没有项目",
+      filterEmptyDesc: "调整筛选不会改变计划，也不会绕过阻断项。",
+      safePreviewReady: "已完成路径、身份与 Space Guard 预演。",
+      resultCompletedTitle: "已完成回收站操作",
+      resultCancelledTitle: "已停止剩余操作",
+      resultFailedTitle: "回收站操作未完成",
+      resultUnknownTitle: "操作结果需要重新核对",
+      resultPartialTitle: "操作已结束，需要核对",
+      resultCountsSummary: (succeeded, skipped, failed, cancelled, unknown) =>
+        `成功 ${succeeded} 项，跳过 ${skipped} 项，失败 ${failed} 项，取消 ${cancelled} 项，待核对 ${unknown} 项。`,
+      resultEstimateNote: (bytes: string) =>
+        `预演估计从源范围移出 ${bytes}；回收站通常仍占用同一卷空间。`,
+      rescanStatusLabel: "复扫状态",
+      rescanComplete: "完整",
+      rescanIncomplete: "不完整",
+      rescanLogicalDeltaLabel: "源范围逻辑变化",
+      rescanAllocatedDeltaLabel: "源范围实际占用变化",
+      rescanVolumeDeltaLabel: "卷可用空间变化",
+      rescanVolumeDeltaHint: "正数表示卷可用空间增加；回收站移动通常接近 0。",
+      auditDegradedWarning: "审计日志未完整写入；请重新扫描再继续。",
+      rescanNoteMeasured: "以上复扫反映当前扫描范围；其他系统活动仍可能影响卷的可用空间。",
+      rescanNoteUnverified: "结果仅表示 Shell 的本次反馈。请重新扫描以确认实际释放空间并刷新地图。",
+      resultListAria: "逐项回收结果",
+      emptyTitle: "还没有选择项目",
+      emptyDesc: "从真实 Space Map 或搜索结果中选择内容；服务端会逐项决定能否预演。",
+      footerSafeNote: "只会使用 Windows 回收站；不会永久删除，也不会卸载应用。",
+      clearButton: "清空",
+      checkingPreview: "正在预演…",
+      checkPreviewButton: "检查预演",
+      confirmCheckboxLabel: "我已核对每项影响，并理解它们将移入 Windows 回收站。",
+      confirmingButton: "正在确认…",
+      lockPlanButton: "锁定此计划",
+      lockedNote: "计划已锁定；执行前仍会重新核对对象。",
+      stopRemainingButton: "停止剩余项目",
+      movingToRecycle: "正在移入回收站…",
+      movingProgress: (done: number, total: number) => `正在移入回收站（${done} / ${total}）…`,
+      moveToRecycleButton: "移入 Windows 回收站",
+      retryBlockedNote: "当前结果或审计仍需核对。重新扫描后再建立新计划，避免重复处理未知项目。",
+      retrySafeTitle: "只把失败、跳过和未开始项目加入全新的预演",
+      retryUnsafeTitle: "存在待核对、审计或复扫问题；请先重新扫描",
+      rebuildingDraft: "正在建立新计划…",
+      retryUnfinishedButton: (count: number) => `为 ${count} 项重新预演`,
+      rescanNowButton: "重新扫描当前范围",
+      returnToSpaceMap: "返回 Space Map",
+      cancelRequestedMessage: "已请求停止尚未开始的项目；正在执行的 Shell 操作会先返回结果。",
+      copiedDisplayPathMessage: "已复制展示路径；复制不会授权任何文件操作。",
+      clipboardUnavailable: "系统剪贴板暂时不可用。",
+      fallbackError: "清理服务暂时不可用；未执行任何文件操作。",
+      retryCreatedMessage: (count: number) =>
+        `已为 ${count} 个未完成项目建立新计划；成功和待核对项目没有加入。`,
+      partialGuidanceNote:
+        "提示：若目标目录内包含符号链接或无权限子项，服务端会安全阻断整目录；可下钻选择其中完整的具体子目录或文件。",
+      draftInboxTitle: "待审外部清理草案（未执行）",
+      draftInboxBadge: "外部 Agent 建议",
+      draftInboxHint:
+        "外部建议不具备任何执行权限；导入后仍由本地 Rust 重新核验身份、风险与 Space Guard。",
+      draftImportButton: "核验并导入预演",
+      draftImportingButton: "正在核验导入…",
+      draftDismissButton: "忽略",
+      draftOriginBanner: (agent: string, title: string) =>
+        `外部草案来源：${agent} · ${title}（仅供参考，请人工核实每项路径与影响）`,
+      draftSkippedSummary: (count: number) =>
+        `另有 ${count} 项未能与当前扫描身份匹配，已被安全跳过。`,
+      draftReasonPrefix: "外部建议理由：",
     },
   },
   en: {
@@ -790,6 +1030,139 @@ export const translations: Record<Locale, TranslationSchema> = {
       unknown: "Re-verification Needed",
       pending: "Pending",
       running: "Processing in System",
+    },
+    cleanup: {
+      basketButton: "Cleanup Basket",
+      scanNotReady: "Scan Not Ready",
+      safetyPreviewPill: "Safety Preview",
+      serverPreviewTitle: "Server-side Safety Preview",
+      serverPreviewDesc:
+        "Adding to basket sends node identifiers only. Rust re-verifies path, identity, and Space Guard rules before preview and execution.",
+      inPreviewButton: "In Preview",
+      blockedButton: "Blocked",
+      addToPreviewButton: "Add to Preview",
+      blockRootReason:
+        "The scan root itself cannot be targeted. Expand and select specific files or subdirectories.",
+      blockLinkReason: "Reparse points are excluded from Recycle Bin preview.",
+      blockIncompleteReason:
+        "This item was not completely observed. Rescan or drill into a complete subdirectory first.",
+      blockUnsupportedReason: "This content category is outside ordinary Recycle Bin operations.",
+      readyToPreviewHint:
+        "No files are modified yet; inspect the server-side preview in Cleanup Basket next.",
+      drawerAriaLabel: "Cleanup Basket Safety Preview",
+      closeBackdropAria: "Close Cleanup Basket",
+      contextBadge: "Cleanup Basket · Local only",
+      headingResult: "Recycle Bin Result",
+      headingLocked: "Ready to Move to Recycle Bin",
+      headingDraft: "Preview First, Then Decide",
+      summaryPreviewLabel: "Current Preview",
+      summarySelectedLabel: "Selected",
+      summaryExecutableCount: (count: number) => `${count} eligible`,
+      summarySelectedCount: (count: number) => `${count} items`,
+      summaryEstimatedMove: (bytes: string) => `Estimated ${bytes} moved from source scope.`,
+      summaryRustAuthorityNote:
+        "Sizes and eligibility are decided solely by the local Rust safety service during preview.",
+      pendingPreviewTag: "Awaiting Server Preview",
+      sizePendingCheck: "Size pending",
+      removeItemAria: (name: string) => `Remove ${name}`,
+      toolsAria: "Basket display options",
+      filterLabel: "Filter",
+      filterAria: "Filter by risk and status",
+      filterAll: (count: number) => `All · ${count}`,
+      filterReady: "Eligible",
+      filterBlocked: "Blocked",
+      filterHigh: "High Risk",
+      sortLabel: "Sort",
+      sortAria: "Sort basket items",
+      sortRisk: "Risk First",
+      sortSize: "Size First",
+      sortPath: "Path",
+      showingCount: (shown: number, total: number) => `Showing ${shown} / ${total}`,
+      itemStatusBlocked: "Blocked",
+      itemStatusRecycle: "Move to Windows Recycle Bin",
+      userDataAckLabel: "I understand this may contain user data and is kept by default.",
+      expand: "Expand",
+      collapse: "Collapse",
+      copyPath: "Copy Path",
+      openLocation: "Open Location",
+      openingLocation: "Opening…",
+      detailCategory: "Category",
+      detailRisk: "Risk",
+      detailAllocatedEstimate: "Allocated Estimate",
+      selectItemTitle: "Adjusts preview selection only; no files are changed",
+      selectItemSrOnly: "Select this item",
+      filterEmptyTitle: "No items match this filter",
+      filterEmptyDesc: "Changing filters does not mutate the plan or bypass blockers.",
+      safePreviewReady: "Path, object identity, and Space Guard preview complete.",
+      resultCompletedTitle: "Moved to Recycle Bin",
+      resultCancelledTitle: "Remaining Operations Stopped",
+      resultFailedTitle: "Recycle Bin Operation Incomplete",
+      resultUnknownTitle: "Outcome Requires Verification",
+      resultPartialTitle: "Finished with Items to Review",
+      resultCountsSummary: (succeeded, skipped, failed, cancelled, unknown) =>
+        `${succeeded} succeeded, ${skipped} skipped, ${failed} failed, ${cancelled} cancelled, ${unknown} unknown.`,
+      resultEstimateNote: (bytes: string) =>
+        `Preview estimated ${bytes} removed from source scope; Recycle Bin usually still occupies the same volume.`,
+      rescanStatusLabel: "Rescan Status",
+      rescanComplete: "Complete",
+      rescanIncomplete: "Incomplete",
+      rescanLogicalDeltaLabel: "Source Logical Delta",
+      rescanAllocatedDeltaLabel: "Source Allocated Delta",
+      rescanVolumeDeltaLabel: "Volume Free Delta",
+      rescanVolumeDeltaHint:
+        "Positive values mean more free volume space; Recycle Bin moves are usually near 0.",
+      auditDegradedWarning: "Audit log write was incomplete; please rescan before continuing.",
+      rescanNoteMeasured:
+        "Rescan reflects the affected scope; external system activity may still affect volume free space.",
+      rescanNoteUnverified:
+        "Result reflects Shell feedback only. Rescan to verify actual freed space and refresh the map.",
+      resultListAria: "Per-item Recycle Bin results",
+      emptyTitle: "No items selected yet",
+      emptyDesc:
+        "Select items from Space Map or search results; Rust decides eligibility for each item.",
+      footerSafeNote: "Uses Windows Recycle Bin only; no permanent delete and no app uninstall.",
+      clearButton: "Clear",
+      checkingPreview: "Previewing…",
+      checkPreviewButton: "Run Safety Preview",
+      confirmCheckboxLabel:
+        "I have reviewed each item's impact and understand they will move to Windows Recycle Bin.",
+      confirmingButton: "Confirming…",
+      lockPlanButton: "Lock Plan",
+      lockedNote: "Plan locked; targets are re-verified again immediately before execution.",
+      stopRemainingButton: "Stop Remaining Items",
+      movingToRecycle: "Moving to Recycle Bin…",
+      movingProgress: (done: number, total: number) =>
+        `Moving to Recycle Bin (${done} / ${total})…`,
+      moveToRecycleButton: "Move to Windows Recycle Bin",
+      retryBlockedNote:
+        "Results or audit records need verification. Rescan before creating a new plan to avoid retrying unknown items.",
+      retrySafeTitle: "Create a fresh preview containing only failed, skipped, or unstarted items",
+      retryUnsafeTitle: "Unknown, audit, or rescan issues remain; rescan first",
+      rebuildingDraft: "Creating New Plan…",
+      retryUnfinishedButton: (count: number) => `Re-preview ${count} Unfinished Items`,
+      rescanNowButton: "Rescan Current Scope",
+      returnToSpaceMap: "Return to Space Map",
+      cancelRequestedMessage:
+        "Requested stop for unstarted items; the active Shell call will finish first.",
+      copiedDisplayPathMessage: "Copied display path; copying never authorizes file operations.",
+      clipboardUnavailable: "System clipboard is currently unavailable.",
+      fallbackError: "Cleanup service is temporarily unavailable; no files were changed.",
+      retryCreatedMessage: (count: number) =>
+        `Created a fresh plan for ${count} unfinished items; succeeded and unknown items were excluded.`,
+      partialGuidanceNote:
+        "Note: Directories containing links or inaccessible descendants are safely blocked as a whole; drill down to select complete subdirectories or files.",
+      draftInboxTitle: "Pending External Cleanup Drafts (Not Executed)",
+      draftInboxBadge: "External Agent Suggestion",
+      draftInboxHint:
+        "External suggestions carry zero execution authority; importing re-verifies identity, risk, and Space Guard in local Rust.",
+      draftImportButton: "Verify & Import to Preview",
+      draftImportingButton: "Verifying & Importing…",
+      draftDismissButton: "Dismiss",
+      draftOriginBanner: (agent: string, title: string) =>
+        `External draft from ${agent} · ${title} (advisory only — verify each target manually)`,
+      draftSkippedSummary: (count: number) =>
+        `${count} proposed item(s) did not match the current scan identity and were safely skipped.`,
+      draftReasonPrefix: "Agent note: ",
     },
   },
 };

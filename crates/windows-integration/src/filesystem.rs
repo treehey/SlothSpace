@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, HashMap};
 #[cfg(windows)]
 use std::sync::{Arc, Mutex};
 
+#[cfg(feature = "cleanup-adapter")]
 use cleanup_engine::RecycleBinCapability;
 use fs_model::{FileIdentity, NodeType, ScanState, StorageFlags};
 use scan_core::{ObservedEntry, ReadOnlyScanSource, ScanIssue, ScanIssueKind, SourceOutcome};
@@ -555,7 +556,7 @@ pub fn inspect_path(path: &Path) -> io::Result<WindowsPathMetadata> {
 }
 
 /// Inspect a candidate and classify its opened volume for M3 Recycle Bin planning.
-#[cfg(windows)]
+#[cfg(all(windows, feature = "cleanup-adapter"))]
 pub fn inspect_cleanup_candidate(
     path: &Path,
 ) -> io::Result<(WindowsPathMetadata, RecycleBinCapability)> {
@@ -567,7 +568,7 @@ pub fn inspect_cleanup_candidate(
 }
 
 /// Return an unsupported-platform error outside Windows.
-#[cfg(not(windows))]
+#[cfg(all(not(windows), feature = "cleanup-adapter"))]
 pub fn inspect_cleanup_candidate(
     _path: &Path,
 ) -> io::Result<(WindowsPathMetadata, RecycleBinCapability)> {
@@ -581,7 +582,7 @@ pub fn inspect_cleanup_candidate(
 ///
 /// The returned guard keeps the no-follow handle alive through the Shell call. It does not make
 /// the path-based Shell API race-free, so the caller still compares identity and canonical path.
-#[cfg(windows)]
+#[cfg(all(windows, feature = "cleanup-adapter"))]
 pub(crate) fn inspect_recycle_target(path: &Path) -> io::Result<RecycleTargetInspection> {
     validate_local_root(path).map_err(scan_issue_to_io)?;
     let handle = crate::raw::open_recycle_preflight_no_follow(path)?;
@@ -594,14 +595,14 @@ pub(crate) fn inspect_recycle_target(path: &Path) -> io::Result<RecycleTargetIns
     })
 }
 
-#[cfg(windows)]
+#[cfg(all(windows, feature = "cleanup-adapter"))]
 pub(crate) struct RecycleTargetInspection {
     pub(crate) metadata: WindowsPathMetadata,
     pub(crate) capability: RecycleBinCapability,
     _handle: crate::raw::RawOpenedPath,
 }
 
-#[cfg(windows)]
+#[cfg(all(windows, feature = "cleanup-adapter"))]
 fn classify_recycle_bin_filesystem(filesystem: &str) -> RecycleBinCapability {
     if filesystem.eq_ignore_ascii_case("NTFS") || filesystem.eq_ignore_ascii_case("exFAT") {
         RecycleBinCapability::Supported
@@ -975,6 +976,7 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::time::{SystemTime, UNIX_EPOCH};
 
+    #[cfg(feature = "cleanup-adapter")]
     use cleanup_engine::RecycleBinCapability;
     use fs_model::{NodeType, ScanState};
     use scan_core::{
@@ -982,9 +984,11 @@ mod tests {
         ScanRequest, ScanTerminalStatus, ScanTerminalSummary, Scanner, SourceOutcome,
     };
 
+    #[cfg(feature = "cleanup-adapter")]
+    use super::classify_recycle_bin_filesystem;
     use super::{
-        classify_recycle_bin_filesystem, directory_enumeration_issue, inspect_path, path_is_within,
-        supported_local_drive_type, validate_local_root, WindowsReadOnlyScanSource,
+        directory_enumeration_issue, inspect_path, path_is_within, supported_local_drive_type,
+        validate_local_root, WindowsReadOnlyScanSource,
     };
 
     struct OwnedTempRoot {
@@ -995,6 +999,7 @@ mod tests {
     // The adapter intentionally has one process-wide in-flight slot.
     static BINDING_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+    #[cfg(feature = "cleanup-adapter")]
     #[test]
     fn recycle_bin_support_matrix_is_explicit_and_case_insensitive() {
         assert_eq!(
@@ -2213,6 +2218,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "cleanup-adapter")]
     #[test]
     fn directory_enumeration_blocks_rename_only_until_reader_drops() {
         let authorized = OwnedTempRoot::create("after-open-a");

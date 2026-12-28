@@ -19,6 +19,10 @@ const cleanupMocks = vi.hoisted(() => ({
   executeCleanupPlan: vi.fn(),
   cancelCleanupExecution: vi.fn(),
   openCleanupItemLocation: vi.fn(),
+  listCleanupDraftInbox: vi.fn(),
+  importCleanupDraftProposal: vi.fn(),
+  dismissCleanupDraftProposal: vi.fn(),
+  subscribeCleanupProgress: vi.fn(),
 }));
 
 vi.mock("../lib/cleanupClient", () => cleanupMocks);
@@ -149,17 +153,23 @@ describe("M3 native Cleanup Basket execution states", () => {
     cleanupMocks.confirmCleanupPlan.mockResolvedValue(confirmation);
     cleanupMocks.cancelCleanupExecution.mockResolvedValue(undefined);
     cleanupMocks.openCleanupItemLocation.mockResolvedValue(undefined);
+    cleanupMocks.listCleanupDraftInbox.mockResolvedValue([]);
+    cleanupMocks.importCleanupDraftProposal.mockReset();
+    cleanupMocks.dismissCleanupDraftProposal.mockResolvedValue(undefined);
+    cleanupMocks.subscribeCleanupProgress.mockResolvedValue(() => undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: { writeText: vi.fn().mockResolvedValue(undefined) },
     });
     useAppStore.setState({
       screen: "workspace",
+      locale: "zh",
       dataSource: "real",
       focusId: root.id,
       selectedId: child.id,
       selectedIds: [child.id],
       nativeCleanupNodeIds: [child.id],
+      nativeCleanupSnapshots: {},
       nativeCleanupOpen: true,
       realScan: {
         ...emptyRealScanSession(),
@@ -296,5 +306,88 @@ describe("M3 native Cleanup Basket execution states", () => {
     expect(await screen.findByText("回收站暂时不可用；未执行任何文件操作。")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "移入 Windows 回收站" })).toBeEnabled();
     expect(screen.getByRole("heading", { name: "准备移入回收站" })).toBeInTheDocument();
+  });
+
+  it("retains search-selected and off-page nodes via snapshots in indexed scan mode", async () => {
+    const deepSearchNode: FileNode = {
+      ...child,
+      id: "9999",
+      parentId: "8888",
+      name: "deep-cache.bin",
+      path: String.raw`D:\fixture\nested\deep-cache.bin`,
+      logicalSize: 8_192,
+      logicalSizeExact: "8192",
+    };
+    useAppStore.setState({
+      nativeCleanupNodeIds: [deepSearchNode.id],
+      nativeCleanupSnapshots: { [deepSearchNode.id]: deepSearchNode },
+      realScan: {
+        ...useAppStore.getState().realScan,
+        treeMode: "indexed",
+        projectedRoot: { ...root, children: [] },
+        indexedSearchNodes: new Map(),
+      },
+    });
+    render(<NativeCleanupBasket />);
+
+    expect(screen.getByRole("heading", { name: "deep-cache.bin" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "检查预演" }));
+    await waitFor(() =>
+      expect(cleanupMocks.createCleanupDraft).toHaveBeenCalledWith("scan-cleanup-ui", ["9999"]),
+    );
+  });
+
+  it("renders full English cleanup basket copy and supports external draft inbox review", async () => {
+    cleanupMocks.listCleanupDraftInbox.mockResolvedValue([
+      {
+        draftId: "mcp-draft-42",
+        sourceAgent: "codex-local",
+        createdAtUnixMs: "1766000000000",
+        rootDisplayLabel: String.raw`D:\fixture`,
+        title: "Review build target",
+        summary: "Cargo target folder",
+        status: "pending-user-review",
+        itemCount: 1,
+        items: [
+          {
+            proposedItemId: "p1",
+            targetPath: child.path,
+            reason: "Regenerable build output",
+            evidenceTags: ["cargo-target"],
+          },
+        ],
+      },
+    ]);
+    cleanupMocks.importCleanupDraftProposal.mockResolvedValue({
+      draftId: "mcp-draft-42",
+      sourceAgent: "codex-local",
+      title: "Review build target",
+      summary: "Cargo target folder",
+      plan: draft,
+      itemNotes: [
+        {
+          nodeId: child.id,
+          reason: "Regenerable build output",
+          evidenceTags: ["cargo-target"],
+        },
+      ],
+      skippedItems: [],
+    });
+    useAppStore.setState({
+      locale: "en",
+      nativeCleanupNodeIds: [],
+      nativeCleanupSnapshots: {},
+    });
+
+    render(<NativeCleanupBasket />);
+    expect(
+      await screen.findByText("Pending External Cleanup Drafts (Not Executed)"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("External Agent Suggestion")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Verify & Import to Preview" }));
+    expect(await screen.findByText(/Agent note: Regenerable build output/)).toBeInTheDocument();
+    expect(cleanupMocks.importCleanupDraftProposal).toHaveBeenCalledWith("mcp-draft-42");
+    expect(cleanupMocks.executeCleanupPlan).not.toHaveBeenCalled();
   });
 });

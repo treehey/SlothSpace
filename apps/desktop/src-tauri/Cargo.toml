@@ -13,9 +13,10 @@ name = "slothspace_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
-default = []
-# Explicit development opt-in. The basic distribution has a read-only command surface.
-cleanup-basket = []
+default = ["cleanup-basket"]
+# Reviewed Cleanup Basket preview, confirmation, Windows Recycle Bin, and Draft-only inbox commands.
+# Pass `--no-default-features` to build the strictly read-only analysis host.
+cleanup-basket = ["dep:cleanup-proposal"]
 # Development-only, redacted semantic DTO inspection. This is deliberately opt-in so release
 # artifacts do not register an experimental diagnostic IPC command.
 experimental-semantic-debug = ["dep:time"]
@@ -37,9 +38,11 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 cleanup-engine = { path = "../../../crates/cleanup-engine" }
+cleanup-proposal = { path = "../../../crates/cleanup-proposal", optional = true }
 fs-model = { path = "../../../crates/fs-model" }
 ownership-engine = { path = "../../../crates/ownership-engine" }
 scan-core = { path = "../../../crates/scan-core" }
+scan-index = { path = "../../../crates/scan-index" }
 rule-engine = { path = "../../../crates/rule-engine" }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = [] }

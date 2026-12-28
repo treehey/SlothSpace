@@ -3790,6 +3790,120 @@ select {
   font-size: 10px;
   line-height: 1.45;
 }
+.native-progress-strip {
+  height: 4px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.native-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 160ms ease;
+}
+.native-partial-guidance {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.native-draft-inbox {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.native-draft-inbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.native-draft-inbox-head strong {
+  font-size: 12px;
+}
+.native-draft-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
+  color: var(--warn);
+  font-size: 10px;
+  font-weight: 600;
+}
+.native-draft-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.native-draft-card {
+  display: grid;
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.native-draft-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.native-draft-card-head h3 {
+  margin: 0;
+  font-size: 12px;
+}
+.native-draft-card-head small,
+.native-draft-root {
+  color: var(--muted-2);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.native-draft-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.native-draft-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+.native-agent-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--warn) 42%, var(--line));
+  background: color-mix(in srgb, var(--warn) 8%, var(--surface-2));
+  font-size: 11px;
+  line-height: 1.45;
+}
+.native-agent-banner div {
+  display: grid;
+  gap: 3px;
+}
+.native-agent-banner small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.native-agent-note {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
 .drawer-backdrop {
   position: fixed;
   inset: 0;

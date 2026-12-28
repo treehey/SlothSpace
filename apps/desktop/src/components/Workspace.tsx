@@ -1254,7 +1254,7 @@ export function Workspace() {
                     : "synthetic"
               }
               onAdd={(node) =>
-                isReal ? state.addNativeCleanupNode(node.id) : state.addToBasket(node)
+                isReal ? state.addNativeCleanupNode(node.id, node) : state.addToBasket(node)
               }
             />
           </motion.div>
@@ -1368,7 +1368,11 @@ export function Workspace() {
           >
             <BasketIcon size={16} />
             <span>
-              {isReal ? (nativeCleanupReady ? "Cleanup Basket" : "扫描未就绪") : "Cleanup Basket"}
+              {isReal
+                ? nativeCleanupReady
+                  ? t.cleanup.basketButton
+                  : t.cleanup.scanNotReady
+                : t.cleanup.basketButton}
             </span>
             {isReal && nativeCleanupReady && <strong>{state.nativeCleanupNodeIds.length}</strong>}
             {!isReal && <strong>{state.basket.length}</strong>}

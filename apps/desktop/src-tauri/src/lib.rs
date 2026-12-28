@@ -1,8 +1,9 @@
 //! Tauri host for local scanning, reviewed Cleanup Basket plans, and deterministic fixtures.
 //!
-//! The default distribution exposes explicitly selected, cancellable read-only scanning.
-//! The optional `cleanup-basket` development feature adds reviewed preview/confirmation and
-//! Windows Recycle Bin commands. Application observations remain separately opt-in.
+//! The default `0.2.0-preview` distribution enables the reviewed `cleanup-basket` feature
+//! (preview, explicit confirmation, Windows Recycle Bin, and Draft-only external proposal import).
+//! Building with `--no-default-features` yields the strictly read-only analysis host.
+//! Experimental application/semantic observations remain separately opt-in and excluded from defaults.
 
 use serde::{Deserialize, Serialize};
 use tauri::Manager;
@@ -38,8 +39,10 @@ use application_catalog_service::{
 };
 #[cfg(feature = "cleanup-basket")]
 use cleanup_service::{
-    cancel_cleanup_execution, confirm_cleanup_plan, create_cleanup_draft, execute_cleanup_plan,
-    open_cleanup_item_location, preview_cleanup_plan, revise_cleanup_draft, CleanupRegistry,
+    cancel_cleanup_execution, confirm_cleanup_plan, create_cleanup_draft,
+    dismiss_cleanup_draft_proposal, execute_cleanup_plan, import_cleanup_draft_proposal,
+    list_cleanup_draft_inbox, open_cleanup_item_location, preview_cleanup_plan,
+    revise_cleanup_draft, CleanupRegistry,
 };
 use reveal_service::{open_scanned_item_location, RevealRegistry};
 use scan_service::{
@@ -149,8 +152,10 @@ pub fn run() {
         .setup(|app| {
             #[cfg(feature = "cleanup-basket")]
             {
-                let database = app.path().app_local_data_dir()?.join("slothspace.sqlite3");
-                app.manage(CleanupRegistry::open_persistent(&database)?);
+                let data_dir = app.path().app_local_data_dir()?;
+                let database = data_dir.join("slothspace.sqlite3");
+                let draft_inbox = data_dir.join("draft-inbox");
+                app.manage(CleanupRegistry::open_persistent(&database, &draft_inbox)?);
             }
             #[cfg(feature = "experimental-app-map")]
             app.manage(AppMapRegistry::default());
@@ -184,6 +189,12 @@ pub fn run() {
         cancel_cleanup_execution,
         #[cfg(feature = "cleanup-basket")]
         open_cleanup_item_location,
+        #[cfg(feature = "cleanup-basket")]
+        list_cleanup_draft_inbox,
+        #[cfg(feature = "cleanup-basket")]
+        import_cleanup_draft_proposal,
+        #[cfg(feature = "cleanup-basket")]
+        dismiss_cleanup_draft_proposal,
         #[cfg(feature = "experimental-semantic-debug")]
         debug_get_experimental_semantic_v1,
         #[cfg(feature = "experimental-storage-explanation")]
@@ -210,6 +221,8 @@ pub fn run() {
                 tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed
             ) {
                 window.state::<ScanRegistry>().cancel_active();
+                #[cfg(feature = "cleanup-basket")]
+                window.state::<CleanupRegistry>().cancel_active();
                 #[cfg(feature = "experimental-app-map")]
                 window.state::<AppMapRegistry>().cancel(None);
             }

@@ -37,9 +37,9 @@ use crate::scan_protocol::{
     ScanEventDto, ScanEventEnvelope, ScanIssueDto, ScanNodeDto, ScanTreeModeDto, SCAN_EVENT_NAME,
 };
 use crate::scan_tree::{
-    ScanAgeFilter, ScanScopeQuery, ScanScopeResponse, ScanScopeSort, ScanSearchQuery,
-    ScanSearchResponse, ScanSizeMetric, ScanTree, ScanTreeBuilder, ScanTypeFilter, MAX_SCOPE_LIMIT,
-    MAX_SEARCH_LIMIT,
+    query_scope_response, search_response, ScanAgeFilter, ScanScopeQuery, ScanScopeResponse,
+    ScanScopeSort, ScanSearchQuery, ScanSearchResponse, ScanSizeMetric, ScanTree, ScanTreeBuilder,
+    ScanTypeFilter, MAX_SCOPE_LIMIT, MAX_SEARCH_LIMIT,
 };
 use crate::semantic_sidecar::{
     analyze_completed_scan, SemanticAnalysisInput, SemanticAnalysisOutcome,
@@ -751,33 +751,37 @@ impl ScanRegistry {
                 "清理计划需要 1 到 512 个已扫描项目。",
             ));
         }
-        let state = self.inner.lock().map_err(|_| CommandError::internal())?;
-        let completed = state
-            .completed
-            .as_ref()
-            .filter(|completed| completed.task_id == task_id)
-            .ok_or_else(|| {
-                CommandError::new(
-                    "unknown-scan-task",
-                    "扫描任务已过期；请重新扫描后再建立清理计划。",
-                )
-            })?;
-        if completed.cleanup_pending
-            || !completed
-                .terminal
+        // 锁内仅做状态校验并复制不可变 Arc<ScanTree>，避免在大卷上持锁遍历节点。
+        let tree = {
+            let state = self.inner.lock().map_err(|_| CommandError::internal())?;
+            let completed = state
+                .completed
                 .as_ref()
-                .is_some_and(ScanEventEnvelope::is_completed_or_partial)
-        {
-            return Err(CommandError::new(
-                "scan-not-cleanup-ready",
-                "扫描结果未完整结束，不能用于建立清理计划。",
-            ));
-        }
-        let tree = completed.tree.as_ref().ok_or_else(|| {
-            CommandError::new("unknown-scan-node", "扫描索引不可用，未建立计划。")
-        })?;
+                .filter(|completed| completed.task_id == task_id)
+                .ok_or_else(|| {
+                    CommandError::new(
+                        "unknown-scan-task",
+                        "扫描任务已过期；请重新扫描后再建立清理计划。",
+                    )
+                })?;
+            if completed.cleanup_pending
+                || !completed
+                    .terminal
+                    .as_ref()
+                    .is_some_and(ScanEventEnvelope::is_completed_or_partial)
+            {
+                return Err(CommandError::new(
+                    "scan-not-cleanup-ready",
+                    "扫描结果未完整结束，不能用于建立清理计划。",
+                ));
+            }
+            completed.tree.as_ref().map(Arc::clone).ok_or_else(|| {
+                CommandError::new("unknown-scan-node", "扫描索引不可用，未建立计划。")
+            })?
+        };
         let mut seen = BTreeMap::new();
-        let mut candidates = Vec::with_capacity(node_ids.len());
+        let mut resolved_nodes = Vec::with_capacity(node_ids.len());
+        let mut multi_link_identities = std::collections::HashSet::new();
         for node_id in node_ids {
             let parsed = node_id.parse::<u64>().map_err(|_| {
                 CommandError::new("invalid-node-id", "清理候选标识无效，未建立计划。")
@@ -791,9 +795,59 @@ impl ScanRegistry {
             let node = tree.get_node(parsed).ok_or_else(|| {
                 CommandError::new("unknown-scan-node", "所选项目不属于当前扫描，未建立计划。")
             })?;
-            candidates.push(candidate_from_node(&node, tree));
+            // 仅当系统报告硬链接数 > 1 时才需要全树计数；普通单链文件零遍历直接短路。
+            if node.hard_link_count.is_some_and(|count| count > 1) {
+                if let Some(identity) = node.file_id {
+                    multi_link_identities.insert(identity);
+                }
+            }
+            resolved_nodes.push(node);
         }
+        let multi_link_counts = tree.observed_hard_link_counts(&multi_link_identities);
+        let candidates = resolved_nodes
+            .iter()
+            .map(|node| candidate_from_node(node, &tree, &multi_link_counts))
+            .collect();
         Ok(candidates)
+    }
+
+    /// 检查给定扫描任务是否仍为当前有效、可用于清理确认/执行的最新扫描。
+    #[cfg(feature = "cleanup-basket")]
+    pub(crate) fn is_current_cleanup_task(&self, task_id: &str) -> bool {
+        let Ok(state) = self.inner.lock() else {
+            return false;
+        };
+        if state.active.is_some() {
+            return false;
+        }
+        state.completed.as_ref().is_some_and(|completed| {
+            completed.task_id == task_id
+                && !completed.cleanup_pending
+                && completed
+                    .terminal
+                    .as_ref()
+                    .is_some_and(ScanEventEnvelope::is_completed_or_partial)
+        })
+    }
+
+    /// 供受限清理草案导入时按只读扫描树核验目标节点并复制当前任务标识与不可变树句柄。
+    #[cfg(feature = "cleanup-basket")]
+    pub(crate) fn current_cleanup_tree(&self) -> Option<(String, Arc<ScanTree>)> {
+        let state = self.inner.lock().ok()?;
+        if state.active.is_some() {
+            return None;
+        }
+        let completed = state.completed.as_ref()?;
+        if completed.cleanup_pending
+            || !completed
+                .terminal
+                .as_ref()
+                .is_some_and(ScanEventEnvelope::is_completed_or_partial)
+        {
+            return None;
+        }
+        let tree = completed.tree.as_ref().map(Arc::clone)?;
+        Some((completed.task_id.clone(), tree))
     }
 
     /// Recover the explicitly selected root for a post-operation, read-only rescan.
@@ -847,20 +901,21 @@ impl ScanRegistry {
         task_id: &str,
         root: &Path,
     ) -> Result<CleanupRangeObservation, CommandError> {
-        let state = self.inner.lock().map_err(|_| CommandError::internal())?;
-        let completed = state
-            .completed
-            .as_ref()
-            .filter(|completed| completed.task_id == task_id)
-            .ok_or_else(|| {
-                CommandError::new(
-                    "unknown-scan-task",
-                    "原始扫描已过期，无法比较清理前后的空间变化。",
-                )
-            })?;
-        completed
-            .tree
-            .as_ref()
+        let tree = {
+            let state = self.inner.lock().map_err(|_| CommandError::internal())?;
+            let completed = state
+                .completed
+                .as_ref()
+                .filter(|completed| completed.task_id == task_id)
+                .ok_or_else(|| {
+                    CommandError::new(
+                        "unknown-scan-task",
+                        "原始扫描已过期，无法比较清理前后的空间变化。",
+                    )
+                })?;
+            completed.tree.as_ref().map(Arc::clone)
+        };
+        tree.as_ref()
             .and_then(|tree| tree.find_complete_node_by_path(root))
             .map(|node| CleanupRangeObservation {
                 logical_bytes: node.logical_size,
@@ -872,6 +927,49 @@ impl ScanRegistry {
                     "原始扫描没有完整的对应范围，无法计算实际空间变化。",
                 )
             })
+    }
+
+    /// 估算清理后局部复扫范围在原扫描中的条目规模，供大卷防止无进度全盘阻塞复扫。
+    #[cfg(feature = "cleanup-basket")]
+    pub(crate) fn cleanup_range_entry_estimate(&self, task_id: &str, root: &Path) -> Option<u64> {
+        let tree = {
+            let state = self.inner.lock().ok()?;
+            let completed = state
+                .completed
+                .as_ref()
+                .filter(|completed| completed.task_id == task_id)?;
+            completed.tree.as_ref().map(Arc::clone)?
+        };
+        if let Some(node) = tree.find_complete_node_by_path(root) {
+            return Some(
+                node.file_count
+                    .saturating_add(node.directory_count)
+                    .saturating_add(1),
+            );
+        }
+        Some(u64::try_from(tree.len()).unwrap_or(u64::MAX))
+    }
+
+    /// 测试辅助：将真实扫描完成的 `ScanTree` 安装为当前完成任务，供清理与草案导入桥接测试使用。
+    #[cfg(all(test, feature = "cleanup-basket"))]
+    pub(crate) fn install_completed_tree_for_test(
+        &self,
+        attempt_id: &str,
+        tree: Arc<ScanTree>,
+        summary: scan_core::ScanTerminalSummary,
+    ) -> String {
+        let active = self.begin(attempt_id).expect("begin test scan");
+        self.install_tree(&active.task_id, tree)
+            .expect("install test tree");
+        let terminal = ScanEventEnvelope::new(
+            &active.task_id,
+            &active.attempt_id,
+            1,
+            ScanEventDto::terminal_with_mode(&summary, 1, ScanTreeModeDto::Indexed),
+        );
+        self.record(&terminal).expect("record test terminal");
+        let _ = self.finish(&active.task_id, false);
+        active.task_id
     }
 
     fn cancel(&self, task_id: &str, attempt_id: &str) -> Result<CancelScanResponse, CommandError> {
@@ -957,17 +1055,24 @@ impl ScanRegistry {
 }
 
 #[cfg(any(test, feature = "cleanup-basket"))]
-fn candidate_from_node(node: &FileSystemNode, tree: &ScanTree) -> CleanupCandidate {
+fn candidate_from_node(
+    node: &FileSystemNode,
+    tree: &ScanTree,
+    multi_link_counts: &std::collections::HashMap<fs_model::FileIdentity, u32>,
+) -> CleanupCandidate {
     // M1 scanning intentionally has no ownership classification. Treat the absence of M4
     // evidence as Unknown rather than silently granting M3's low-risk ordinary-file route.
     let category = node.category.unwrap_or(FileCategory::Unknown);
     let (display_path, _) = display_path_for_response(&node.path);
     let (has_reparse_descendant, has_incomplete_descendant) =
         tree.descendant_safety_summary(node.id.0);
-    let observed_hard_link_count = node
-        .file_id
-        .map(|identity| tree.observed_hard_link_count(identity))
-        .unwrap_or(0);
+    let observed_hard_link_count = match node.file_id {
+        Some(identity) if node.hard_link_count.is_some_and(|count| count > 1) => {
+            multi_link_counts.get(&identity).copied().unwrap_or(1)
+        }
+        Some(_) => 1,
+        None => 0,
+    };
     CleanupCandidate {
         node_id: node.id.0.to_string(),
         raw_path: node.path.clone(),
@@ -1293,7 +1398,7 @@ pub(crate) async fn get_scan_scope(
         include_nested_preview: request.include_nested_preview,
     };
     tauri::async_runtime::spawn_blocking(move || {
-        tree.query_scope(&task_id, &query)
+        query_scope_response(&tree, &task_id, &query)
             .ok_or_else(|| CommandError::new("unknown-scan-node", "所选目录不属于当前扫描结果。"))
     })
     .await
@@ -1327,7 +1432,8 @@ pub(crate) async fn search_scan_nodes(
     let age_filter = request.age_filter;
     let limit = request.limit;
     tauri::async_runtime::spawn_blocking(move || {
-        tree.search(
+        search_response(
+            &tree,
             &task_id,
             &ScanSearchQuery {
                 query: &query_text,
@@ -2428,7 +2534,7 @@ mod tests {
         let mut builder = crate::scan_tree::ScanTreeBuilder::default();
         builder.insert(&node).expect("insert fixture node");
         let tree = builder.build(Some(1), true).expect("build fixture tree");
-        let candidate = super::candidate_from_node(&node, &tree);
+        let candidate = super::candidate_from_node(&node, &tree, &std::collections::HashMap::new());
 
         assert_eq!(candidate.category, FileCategory::Unknown);
         assert_eq!(candidate.risk, RiskLevel::High);
@@ -3001,22 +3107,22 @@ mod tests {
             .clone()
             .expect("indexed tree installed");
         assert_eq!(tree.len(), 2_001);
-        let scope = tree
-            .query_scope(
-                "scan-idx",
-                &crate::scan_tree::ScanScopeQuery {
-                    node_id: 1,
-                    offset: 0,
-                    limit: 100,
-                    sort: crate::scan_tree::ScanScopeSort::SizeDesc,
-                    size_metric: crate::scan_tree::ScanSizeMetric::Logical,
-                    type_filter: crate::scan_tree::ScanTypeFilter::All,
-                    age_filter: crate::scan_tree::ScanAgeFilter::All,
-                    now_ms: 1_800_000_000_000,
-                    include_nested_preview: false,
-                },
-            )
-            .expect("scope query works for indexed root");
+        let scope = crate::scan_tree::query_scope_response(
+            &tree,
+            "scan-idx",
+            &crate::scan_tree::ScanScopeQuery {
+                node_id: 1,
+                offset: 0,
+                limit: 100,
+                sort: crate::scan_tree::ScanScopeSort::SizeDesc,
+                size_metric: crate::scan_tree::ScanSizeMetric::Logical,
+                type_filter: crate::scan_tree::ScanTypeFilter::All,
+                age_filter: crate::scan_tree::ScanAgeFilter::All,
+                now_ms: 1_800_000_000_000,
+                include_nested_preview: false,
+            },
+        )
+        .expect("scope query works for indexed root");
         assert_eq!(scope.total_children, 2_000);
         assert_eq!(scope.children.len(), 100);
         assert!(scope.has_more);
@@ -3130,7 +3236,8 @@ mod tests {
 
         // 校验查询、搜索、定位目标与重扫预检全部走新 ScanTree 路径
         let tree1 = registry.query_tree(&first.task_id).unwrap();
-        let search1 = tree1.search(
+        let search1 = crate::scan_tree::search_response(
+            &tree1,
             &first.task_id,
             &crate::scan_tree::ScanSearchQuery {
                 query: "beta.bin",
@@ -3178,7 +3285,8 @@ mod tests {
             tree2.root_node().unwrap().logical_size,
             tree1.root_node().unwrap().logical_size + 16_384
         );
-        let search2 = tree2.search(
+        let search2 = crate::scan_tree::search_response(
+            &tree2,
             &second.task_id,
             &crate::scan_tree::ScanSearchQuery {
                 query: "gamma.bin",

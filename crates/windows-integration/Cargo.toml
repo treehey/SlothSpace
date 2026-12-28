@@ -10,10 +10,14 @@ repository.workspace = true
 [lib]
 path = "src/lib.rs"
 
+[features]
+default = ["cleanup-adapter"]
+cleanup-adapter = ["dep:cleanup-engine"]
+
 [dependencies]
 fs-model = { path = "../fs-model" }
 scan-core = { path = "../scan-core" }
-cleanup-engine = { path = "../cleanup-engine" }
+cleanup-engine = { path = "../cleanup-engine", optional = true }
 ownership-engine = { path = "../ownership-engine" }
 
 [target.'cfg(windows)'.dependencies]

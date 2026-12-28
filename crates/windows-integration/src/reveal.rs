@@ -28,8 +28,8 @@ pub fn reveal_reviewed_path(
     expected_identity: FileIdentity,
     expected_final_path: &Path,
 ) -> Result<(), RevealError> {
-    let (metadata, _) = crate::filesystem::inspect_cleanup_candidate(path)
-        .map_err(|_| RevealError::TargetUnavailable)?;
+    let metadata =
+        crate::filesystem::inspect_path(path).map_err(|_| RevealError::TargetUnavailable)?;
     if metadata.file_identity != Some(expected_identity) {
         return Err(RevealError::IdentityChanged);
     }

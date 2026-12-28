@@ -11,11 +11,12 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
+#[cfg(feature = "cleanup-adapter")]
 use windows::core::PCWSTR;
-use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER,
-    COINIT_APARTMENTTHREADED,
-};
+#[cfg(feature = "cleanup-adapter")]
+use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
+use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
+#[cfg(feature = "cleanup-adapter")]
 use windows::Win32::UI::Shell::{
     FileOperation, IFileOperation, IShellItem, SHCreateItemFromParsingName, FOFX_RECYCLEONDELETE,
     FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_SILENT,
@@ -30,13 +31,14 @@ use windows_sys::Win32::Storage::FileSystem::{
     FileIdBothDirectoryRestartInfo, FileIdExtdDirectoryInfo, FileIdExtdDirectoryRestartInfo,
     FileIdInfo, FileStandardInfo, GetDiskFreeSpaceExW, GetDriveTypeW, GetFileInformationByHandle,
     GetFileInformationByHandleEx, GetFinalPathNameByHandleW, GetLogicalDriveStringsW,
-    GetVolumeInformationByHandleW, GetVolumeInformationW, BY_HANDLE_FILE_INFORMATION, DELETE,
-    FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_TAG_INFO, FILE_BASIC_INFO,
-    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_ID_BOTH_DIR_INFO,
-    FILE_ID_EXTD_DIR_INFO, FILE_ID_INFO, FILE_LIST_DIRECTORY, FILE_NAME_NORMALIZED,
-    FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_STANDARD_INFO,
-    OPEN_EXISTING, VOLUME_NAME_DOS,
+    GetVolumeInformationW, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_REPARSE_POINT,
+    FILE_ATTRIBUTE_TAG_INFO, FILE_BASIC_INFO, FILE_FLAG_BACKUP_SEMANTICS,
+    FILE_FLAG_OPEN_REPARSE_POINT, FILE_ID_BOTH_DIR_INFO, FILE_ID_EXTD_DIR_INFO, FILE_ID_INFO,
+    FILE_LIST_DIRECTORY, FILE_NAME_NORMALIZED, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE,
+    FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_STANDARD_INFO, OPEN_EXISTING, VOLUME_NAME_DOS,
 };
+#[cfg(feature = "cleanup-adapter")]
+use windows_sys::Win32::Storage::FileSystem::{GetVolumeInformationByHandleW, DELETE};
 use windows_sys::Win32::System::Com::CoTaskMemFree;
 use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows_sys::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
@@ -709,6 +711,7 @@ impl RawOpenedPath {
         file_standard_info(&self.file)
     }
 
+    #[cfg(feature = "cleanup-adapter")]
     pub(crate) fn volume_filesystem_name(&self) -> io::Result<String> {
         volume_filesystem_name(&self.file)
     }
@@ -729,6 +732,7 @@ impl RawOpenedPath {
     }
 }
 
+#[cfg(feature = "cleanup-adapter")]
 fn volume_filesystem_name(file: &File) -> io::Result<String> {
     let handle = file.as_raw_handle() as HANDLE;
     let mut filesystem = vec![0_u16; 64];
@@ -903,6 +907,7 @@ pub(crate) fn open_metadata_pinned_no_follow(path: &Path) -> io::Result<RawOpene
 ///
 /// Requesting `DELETE` is non-mutating, but it fails before any Shell call when ACLs or an
 /// existing handle do not permit removal. The no-follow flag keeps reparse points observable.
+#[cfg(feature = "cleanup-adapter")]
 pub(crate) fn open_recycle_preflight_no_follow(path: &Path) -> io::Result<RawOpenedPath> {
     open_path_no_follow_with_access(
         path,
@@ -1004,6 +1009,7 @@ pub(crate) fn paths_equal(left: &Path, right: &Path) -> bool {
 }
 
 /// Use the Shell's Recycle Bin implementation from an isolated single-threaded COM apartment.
+#[cfg(feature = "cleanup-adapter")]
 pub(crate) fn recycle_via_shell(path: &Path) -> io::Result<crate::recycle::RecycleBinOutcome> {
     let path = shell_parsing_path(path)?;
     let (sender, receiver) = std::sync::mpsc::sync_channel(1);
@@ -1053,6 +1059,7 @@ fn shell_parsing_path(path: &Path) -> io::Result<Vec<u16>> {
     Ok(value)
 }
 
+#[cfg(feature = "cleanup-adapter")]
 fn recycle_on_sta(path: &[u16]) -> io::Result<crate::recycle::RecycleBinOutcome> {
     // SAFETY: this worker owns its STA lifetime and no COM object crosses thread boundaries.
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok() }.map_err(com_error)?;
