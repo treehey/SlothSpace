@@ -8,10 +8,11 @@ Because SlothSpace inspects local filesystems and (in future milestones) coordin
 
 ## Supported Versions
 
-| Version / Channel                                                | Scope                                                | Security Updates |
-| :--------------------------------------------------------------- | :--------------------------------------------------- | :--------------- |
-| `0.1.0-preview` (`main`)                                         | Read-only storage analysis (`default = []` features) | Supported        |
-| Experimental feature builds (`cleanup-basket`, `experimental-*`) | Developer-only opt-in verification targets           | Tracked in repo  |
+| Version / Channel                              | Scope                                                                      | Security Updates |
+| :--------------------------------------------- | :------------------------------------------------------------------------- | :--------------- |
+| `0.2.0-preview` (`main`)                       | Storage analysis + reviewed Recycle Bin Cleanup Basket + local `stdio` MCP | Supported        |
+| `0.1.0-preview`                                | Read-only storage analysis (`--no-default-features`)                       | Supported        |
+| Experimental feature builds (`experimental-*`) | Developer-only opt-in verification targets                                 | Tracked in repo  |
 
 ---
 
@@ -30,6 +31,7 @@ We treat the following classes of issues as security-critical:
 - **IPC / Capability Escalation**: Bypassing `deny_unknown_fields`, injecting arbitrary host paths where opaque `taskId` / `nodeId` handles are required, or escaping Tauri CSP / capability restrictions;
 - **Reparse Point / Symlink Traversal Escape**: Following NTFS junctions, mount points, or symbolic links outside the user-selected scan root or revalidating the wrong `FileIdentity` during Explorer reveal or future Recycle Bin operations;
 - **`Space Guard` or Rule Boundary Bypass**: Allowing protected system/shared paths or unconfirmed user data to enter an executable cleanup plan;
+- **Local MCP Boundary Violation (ADR-009)**: Escaping `--allow-root` authorization, reading file contents, forging/tampering with Draft Inbox envelopes to bypass `FileIdentity` verification or human confirmation, or achieving any file mutation through `slothspace-mcp`;
 - **Sensitive Path Exfiltration**: Exposing private user paths or file names outside local memory without explicit user action.
 
 ### What to Include in Your Report

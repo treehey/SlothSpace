@@ -309,6 +309,13 @@ Windows 适配器负责把操作系统细节转换为普通 DTO：
 ADR-008 留给尚未开始的 M4C-CP0，届时才冻结 trusted authority、提权和 MSIX point-of-no-return 的执行
 contract。ADR-007 的接受只关闭 WP0，不授权 Windows adapter、M4C executor 或任何写能力。
 
+### ADR-009：本地安全 MCP Server（只读查询与 Draft-only 协作边界）
+
+状态：**Accepted（2026-12-28）**。见 [ADR-009](./adr/009-local-safe-mcp-server.md)。通过抽取纯只读
+`crates/scan-index` 并提供独立无 GUI、零写依赖的本地 `stdio` 二进制 `slothspace-mcp`，向用户显式授权的
+外部本地 Agent 提供有界只读空间分析与 Phase 2 本地 Draft Inbox（Draft-only）建议投递；严禁任何删除、
+回收站、卸载、Shell 执行或自动确认工具，所有预演与人工确认仍留在桌面端 `cleanup-engine`。
+
 ## 15. M0–M4A 证据边界
 
 M0 可以证明模块依赖、领域模型、合成数据可视化、纯规则和安全测试；M1/M2 的关闭证据分别以
